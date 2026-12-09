@@ -3,6 +3,7 @@ dist/
 dist-ssr/
 .vite/
 .artifacts/
+.playwright-cli/
 *.local
 .DS_Store
 Thumbs.db

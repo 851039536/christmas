@@ -28,6 +28,13 @@ body.frames-on .frame__bob{
   box-shadow:0 22px 36px -24px rgba(64,52,38,.7);
   transform:translateY(-4px) scale(1.06);
 }
+/* 键盘可达：改为按钮语义后必须有可见焦点 */
+.frame:focus-visible{outline:none;}
+.frame:focus-visible .frame__circle{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(178,145,90,.28);
+  transform:translateY(-3px) scale(1.04);
+}
 .frame__inner{
   position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;
   background:#f3efe6;display:grid;place-items:center;
