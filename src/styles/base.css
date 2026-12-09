@@ -13,6 +13,8 @@
 
 *{box-sizing:border-box;}
 html,body{height:100%;margin:0;}
+/* React 挂载点透明参与 body 的 grid 布局 */
+#root{display:contents;}
 body{
   font-family:"Cormorant Garamond","Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
   color:var(--ink);
@@ -97,3 +99,7 @@ body.live .masthead .sub{animation:fadeIn .9s ease var(--d) both;}
   .foot{padding:0 60px clamp(46px,6vh,60px);}
   .replay{padding:7px 13px;font-size:9.5px;}
 }
+
+/* 刘海屏 / 手势条：留出安全区 */
+.masthead{padding-top:calc(clamp(22px,4.6vh,52px) + env(safe-area-inset-top,0px));}
+.foot{padding-bottom:calc(clamp(46px,6vh,64px) + env(safe-area-inset-bottom,0px));}
