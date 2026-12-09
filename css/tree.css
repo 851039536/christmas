@@ -1,0 +1,73 @@
+/* ==========================================================
+   舞台与圣诞树：描线 / 彩球 / 顶星
+   ========================================================== */
+.stage{
+  position:relative;z-index:2;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 clamp(14px,4vw,64px);min-height:0;
+  opacity:0;
+  transition:opacity .9s var(--ease),filter .9s var(--ease);
+}
+body.tree-on .stage{opacity:1;}
+
+.tree-wrap{
+  position:relative;display:flex;justify-content:center;align-items:center;
+  max-width:min(340px,50vw);
+}
+.tree-wrap::before{
+  content:"";position:absolute;left:50%;top:54%;
+  width:min(520px,44vw);height:min(520px,44vw);
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(255,243,220,.8) 0%,rgba(255,243,220,0) 68%);
+  pointer-events:none;
+}
+svg.tree{
+  position:relative;width:100%;height:auto;
+  max-height:min(58vh,540px);
+  overflow:visible;
+}
+
+.g-lines{stroke:var(--pine);stroke-width:1.1;fill:none;stroke-linejoin:round;stroke-linecap:round;}
+.tree-fill{fill:rgba(95,115,98,.05);}
+.shadow{fill:rgba(120,105,85,.07);}
+.paper-fill{fill:#f9f6f0;}
+.g-orn circle{fill:none;stroke:var(--gold);stroke-width:1.1;
+              transform-box:fill-box;transform-origin:center;}
+.bell,.gift{stroke:var(--pine);stroke-width:1.1;fill:none;}
+.bell path,.gift path,.bell circle{stroke-linecap:round;stroke-linejoin:round;}
+.gift .ribbon{stroke:var(--gold);}
+.star{stroke:var(--gold);stroke-width:1.2;fill:none;stroke-linejoin:round;
+      transform-box:fill-box;transform-origin:center;
+      filter:drop-shadow(0 0 6px rgba(178,145,90,.3));}
+
+/* 描线：基础是“未画出”，进入“树”幕后按相对延迟绘制 */
+.draw{stroke-dasharray:var(--len,600);stroke-dashoffset:var(--len,600);}
+body.tree-on .draw{animation:draw var(--dur,1.2s) cubic-bezier(.4,0,.2,1) var(--d,0s) both;}
+body.tree-on .paper-fill.draw{
+  animation:draw var(--dur,1.2s) cubic-bezier(.4,0,.2,1) var(--d,0s) both,
+            appear .5s ease var(--d,0s) both;
+}
+@keyframes draw{to{stroke-dashoffset:0;}}
+@keyframes appear{from{opacity:0;}to{opacity:1;}}
+
+/* 彩球：弹入后持续闪烁 */
+.g-orn circle{transform:scale(0);opacity:0;}
+body.tree-on .g-orn circle{
+  animation:pop .55s cubic-bezier(.2,1.5,.4,1) var(--d,0s) both,
+            twinkle 4.2s ease-in-out calc(var(--d,0s) + .55s) infinite;
+}
+@keyframes pop{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
+@keyframes twinkle{0%,100%{opacity:.42;}50%{opacity:1;}}
+
+/* 顶星 */
+.star{transform:scale(0);opacity:0;}
+body.tree-on .star{animation:starIn .9s cubic-bezier(.2,1.4,.3,1) var(--d) both;}
+@keyframes starIn{
+  0%{transform:scale(.2) rotate(-25deg);opacity:0;}
+  60%{transform:scale(1.12) rotate(4deg);opacity:1;}
+  100%{transform:scale(1) rotate(0);opacity:1;}
+}
+
+@media (max-width:620px){
+  .tree-wrap{max-width:min(200px,46vw);}
+}

@@ -1,0 +1,101 @@
+/* ==========================================================
+   分幕：蒙版转场 / 进度点 / 幕标签 / 提示 / 祝福层
+   ========================================================== */
+
+/* 纸色蒙版：切换幕时盖住，换完状态再淡出 */
+.veil{
+  position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;
+  background:radial-gradient(120% 100% at 50% 40%,#fffdf8 0%,var(--paper) 55%,var(--paper-2) 100%);
+  transition:opacity .5s ease;
+}
+.veil.on{opacity:1;transition:opacity .28s ease;}
+
+/* 左侧竖排幕名 */
+.act-label{
+  position:fixed;left:clamp(12px,2vw,26px);top:50%;transform:translateY(-50%);
+  z-index:8;writing-mode:vertical-rl;
+  font-size:10px;letter-spacing:.5em;color:#b9afa0;
+  opacity:0;transition:opacity .6s ease;pointer-events:none;user-select:none;
+}
+body.live .act-label{opacity:1;}
+
+/* 底部进度点 */
+.acts{
+  position:fixed;left:50%;bottom:clamp(10px,2vh,18px);transform:translateX(-50%);
+  z-index:8;display:flex;gap:10px;
+  opacity:0;pointer-events:none;transition:opacity .6s ease;
+}
+body.live .acts{opacity:1;pointer-events:auto;}
+.acts button{
+  font-family:inherit;width:26px;height:26px;padding:0;
+  border-radius:50%;border:1px solid var(--line);
+  background:rgba(255,253,248,.72);color:#a99f90;
+  font-size:10px;line-height:1;cursor:pointer;
+  transition:border-color .35s,color .35s,background .35s,box-shadow .35s;
+}
+.acts button:hover{border-color:var(--gold);color:var(--gold);}
+.acts button[aria-current="step"]{
+  border-color:var(--gold);color:var(--gold);background:#fffdf8;
+  box-shadow:0 0 0 3px rgba(178,145,90,.12);
+}
+
+/* 底部提示：同一位置只显示一句，避免页面高度跳动 */
+body[data-act="intro"] .hint,
+body[data-act="frames"] .tip{opacity:1;}
+
+/* 祝福层（愿幕） */
+.wish{
+  position:fixed;left:50%;bottom:clamp(84px,14vh,140px);z-index:4;
+  transform:translateX(-50%);
+  width:min(560px,86vw);text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .8s ease;
+}
+.wish p{
+  margin:0 0 .9em;
+  font-size:clamp(14px,1.9vw,20px);line-height:2;
+  letter-spacing:.12em;color:#5d5549;
+}
+.wish strong{
+  display:block;font-weight:400;font-size:9px;
+  letter-spacing:.5em;text-indent:.5em;color:#bdb4a6;
+}
+body.wish-on .wish{opacity:1;}
+
+/* 愿幕：树降饱和作背景 */
+body.wish-on .stage{opacity:.45;filter:saturate(.68) contrast(.96);}
+
+/* 重播按钮在愿幕出现 */
+body.wish-on .replay{animation:fadeIn .9s ease .3s both;pointer-events:auto;}
+
+@media (max-width:620px){
+  .act-label{display:none;}
+  .acts{gap:8px;}
+  .acts button{width:24px;height:24px;font-size:9px;}
+  .wish{bottom:76px;}
+}
+
+/* 减少动态效果：直接显示终态，保留手动翻幕 */
+@media (prefers-reduced-motion:reduce){
+  .veil{display:none;}
+  body.live .masthead h1 span,
+  body.live .masthead .orn,
+  body.live .masthead .sub,
+  body.tree-on .draw,
+  body.tree-on .g-orn circle,
+  body.tree-on .star,
+  body.frames-on .frame,
+  body.frames-on .frame__bob,
+  body.wish-on .wish,
+  body.wish-on .replay{animation:none !important;}
+
+  body.live .masthead h1 span,
+  body.live .masthead .orn,
+  body.live .masthead .sub{opacity:1;}
+  body.tree-on .draw{stroke-dasharray:none;stroke-dashoffset:0;}
+  body.tree-on .g-orn circle{transform:none;opacity:1;}
+  body.tree-on .star{transform:none;opacity:1;}
+  body.frames-on .frame{opacity:1;pointer-events:auto;}
+  body.frames-on .frame__bob{animation:none;}
+  body.tree-on .stage{transition:none;}
+  body.wish-on .replay{opacity:1;pointer-events:auto;}
+}

@@ -1,0 +1,68 @@
+/* ==========================================================
+   图片圆框：入场 / 漂浮 / 占位与缺图态
+   ========================================================== */
+.frames{position:fixed;inset:0;z-index:5;pointer-events:none;}
+.frame{
+  position:absolute;margin:0;padding:0;border:0;background:none;
+  width:100px;opacity:0;pointer-events:none;
+  transform:rotate(var(--rot,0deg));
+  cursor:pointer;
+}
+body.frames-on .frame{
+  pointer-events:auto;
+  animation:frameIn .95s cubic-bezier(.2,.9,.25,1) var(--d) both;
+}
+.frame__bob{position:relative;}
+body.frames-on .frame__bob{
+  animation:float 9s ease-in-out infinite;
+  animation-delay:var(--bob,0s);
+}
+.frame__circle{
+  position:relative;width:100%;aspect-ratio:1;padding:6px;
+  border-radius:50%;background:#fffdf8;border:1px solid var(--line);
+  box-shadow:0 12px 26px -22px rgba(64,52,38,.85);
+  transition:border-color .5s,box-shadow .5s,transform .5s var(--ease);
+}
+.frame:hover .frame__circle{
+  border-color:var(--gold);
+  box-shadow:0 22px 36px -24px rgba(64,52,38,.7);
+  transform:translateY(-4px) scale(1.06);
+}
+.frame__inner{
+  position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;
+  background:#f3efe6;display:grid;place-items:center;
+}
+.frame__inner::after{
+  content:"";position:absolute;inset:5%;border-radius:50%;
+  border:1px solid rgba(216,209,196,.75);pointer-events:none;
+}
+.frame img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  opacity:0;transition:opacity .7s ease;
+  filter:saturate(.94) contrast(.98);
+}
+.frame img:not([src]){display:none;}
+.frame.has-img img{opacity:1;}
+.frame__ph{
+  font-size:clamp(13px,1.4vw,18px);line-height:1;color:#c6bcab;
+  transition:opacity .4s;user-select:none;
+}
+.frame.has-img .frame__ph{opacity:0;}
+.frame figcaption{
+  position:absolute;left:50%;bottom:-1.5em;transform:translateX(-50%);
+  font-size:8.5px;letter-spacing:.34em;text-indent:.34em;
+  color:#a99f90;white-space:nowrap;
+}
+
+/* 缺图 / 加载失败：保留占位，不显示空洞与破图图标 */
+.frame.is-missing .frame__circle{border-style:dashed;border-color:#d6c7b1;}
+.frame.is-missing .frame__ph{color:#bfae95;}
+.frame.is-missing img{display:none;}
+
+body.dragging .frame__circle{border-color:var(--gold);box-shadow:0 0 0 3px rgba(178,145,90,.14);}
+
+@keyframes frameIn{
+  from{opacity:0;transform:translate(var(--fx,0px),var(--fy,0px)) rotate(var(--rot,0deg)) scale(.84);}
+  to{opacity:1;transform:translate(0,0) rotate(var(--rot,0deg)) scale(1);}
+}
+@keyframes float{0%,100%{transform:translateY(-4px);}50%{transform:translateY(4px);}}

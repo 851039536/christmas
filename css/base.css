@@ -1,0 +1,99 @@
+/* ==========================================================
+   基础：变量 / 重置 / 页面骨架 / 顶部 / 底部 / 重播
+   ========================================================== */
+:root{
+  --paper:#f7f4ee;
+  --paper-2:#efeae1;
+  --ink:#38332c;
+  --gold:#b2915a;
+  --pine:#5f7362;
+  --line:#d8d1c4;
+  --ease:cubic-bezier(.22,.9,.28,1);
+}
+
+*{box-sizing:border-box;}
+html,body{height:100%;margin:0;}
+body{
+  font-family:"Cormorant Garamond","Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+  color:var(--ink);
+  background:radial-gradient(120% 80% at 50% 30%,#fffdf8 0%,var(--paper) 42%,var(--paper-2) 100%);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  height:100vh;height:100dvh;
+}
+body::after{                       /* 纸纹 */
+  content:"";position:fixed;inset:0;z-index:9;pointer-events:none;
+  opacity:.055;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ---------------- 顶部 ---------------- */
+.masthead{
+  position:relative;z-index:3;text-align:center;
+  padding:clamp(22px,4.6vh,52px) 16px 0;
+}
+.masthead h1{
+  margin:0;
+  font-size:clamp(19px,2.6vw,33px);
+  font-weight:400;
+  letter-spacing:.3em;text-indent:.3em;
+  white-space:nowrap;
+}
+.masthead h1 span{display:inline-block;opacity:0;}
+body.live .masthead h1 span{animation:letterUp .75s var(--ease) var(--d) both;}
+
+.masthead .orn{
+  display:block;margin:clamp(9px,1.6vh,16px) auto;
+  width:clamp(70px,9vw,120px);height:10px;color:var(--gold);
+  opacity:0;
+}
+body.live .masthead .orn{animation:fadeIn .8s ease var(--d) both;}
+
+.masthead .sub{
+  margin:0;font-size:clamp(9px,1.05vw,11px);
+  letter-spacing:.52em;text-indent:.52em;color:#9a9186;opacity:0;
+}
+body.live .masthead .sub{animation:fadeIn .9s ease var(--d) both;}
+
+/* ---------------- 底部 ---------------- */
+.foot{
+  position:relative;z-index:3;text-align:center;
+  padding:0 76px clamp(46px,6vh,64px);
+}
+.foot__stack{position:relative;min-height:2.6em;}
+.foot__stack p{
+  position:absolute;inset:0;margin:0;
+  font-size:10.5px;letter-spacing:.22em;color:#a49b8e;line-height:1.9;
+  opacity:0;transition:opacity .6s ease;
+}
+
+/* ---------------- 重播 ---------------- */
+.replay{
+  position:fixed;right:clamp(14px,2.4vw,26px);bottom:clamp(14px,2.4vw,24px);
+  z-index:7;
+  font-family:inherit;font-size:10px;letter-spacing:.28em;text-indent:.28em;
+  color:#9a9186;background:rgba(255,253,248,.7);
+  border:1px solid var(--line);border-radius:999px;
+  padding:8px 16px 8px 14px;
+  cursor:pointer;opacity:0;pointer-events:none;
+  transition:border-color .4s,color .4s,background .4s,opacity .6s;
+}
+.replay:hover{border-color:var(--gold);color:var(--gold);background:#fffdf8;}
+.replay:active{transform:scale(.97);}
+
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@keyframes letterUp{
+  from{opacity:0;transform:translateY(10px);}
+  to{opacity:1;transform:translateY(0);}
+}
+
+@media (max-width:620px){
+  .masthead h1{letter-spacing:.2em;text-indent:.2em;}
+  .foot{padding:0 60px clamp(46px,6vh,60px);}
+  .replay{padding:7px 13px;font-size:9.5px;}
+}
