@@ -1,0 +1,340 @@
+/* ==========================================================
+   日历页：按月浏览每一天 / 进入单日贺卡
+   页面的滚动与布局由 .page--days 图层承担（styles/transition.css）
+   ========================================================== */
+
+.days {
+  position: relative;
+  z-index: 2;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(26px, 5vh, 64px) clamp(14px, 3vw, 40px) 96px;
+}
+
+.days__head {
+  text-align: center;
+  margin-bottom: clamp(20px, 3vh, 34px);
+}
+.days__back {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: #9a9186;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .3s, border-color .3s;
+}
+.days__back:hover,
+.days__back:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+.days__head h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 400;
+  letter-spacing: .24em;
+  text-indent: .24em;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+.days__sub {
+  margin: 10px 0 0;
+  font-size: 11px;
+  letter-spacing: .16em;
+  color: #a49b8e;
+}
+.days__stat {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  letter-spacing: .14em;
+  color: #8f8779;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+.days__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px clamp(12px, 2vw, 26px);
+  margin-top: 14px;
+}
+.days__nav a,
+.days__nav .is-current {
+  font-size: 10.5px;
+  letter-spacing: .18em;
+  text-indent: .18em;
+  color: #b0a698;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .3s, border-color .3s;
+}
+.days__nav a:hover,
+.days__nav a:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+.days__nav .is-current {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+/* 同页翻月：只让月标题与格阵按方向轻移淡入，页眉导航保持原位 */
+.days__title[data-dir="next"],
+.days__gridwrap[data-dir="next"] {
+  animation: daysNext .2s var(--ease) both;
+}
+.days__title[data-dir="prev"],
+.days__gridwrap[data-dir="prev"] {
+  animation: daysPrev .2s var(--ease) both;
+}
+@keyframes daysNext {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes daysPrev {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.days__week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  padding: 0 2px 8px;
+  font-size: 10px;
+  letter-spacing: .2em;
+  color: #a49b8e;
+  text-align: center;
+}
+
+.days__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.days__pad {
+  min-height: clamp(64px, 10vh, 116px);
+}
+
+.days__cell {
+  --cell-alpha: calc(.58 + var(--cell-light, 0) * .16);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: clamp(64px, 10vh, 116px);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 220, 180, calc(max(var(--cell-warm, 0), 0) * .05)),
+      rgba(210, 226, 240, calc(max(var(--cell-warm, 0), -1) * -.05)) 72%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 253, 248, var(--cell-alpha)),
+      rgba(255, 253, 248, .34)
+    );
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color .3s, transform .3s, box-shadow .3s;
+}
+.days__cell:hover,
+.days__cell:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 6px 18px rgba(120, 96, 62, .12);
+  transform: translateY(-2px);
+  outline: none;
+}
+.days__cell.is-today {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.days__num {
+  font-size: clamp(13px, 1.5vw, 17px);
+  letter-spacing: .06em;
+  color: var(--ink);
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+.days__cell.is-today .days__num {
+  color: var(--gold);
+}
+.days__cell.is-today .days__num::after {
+  content: "今天";
+  margin-left: 4px;
+  font-size: 8px;
+  letter-spacing: .1em;
+  vertical-align: middle;
+}
+
+.days__count {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 16px;
+  padding: 1px 4px;
+  font-size: 8px;
+  letter-spacing: .04em;
+  text-align: center;
+  color: var(--gold);
+  background: rgba(255, 253, 248, .72);
+  border: 1px solid rgba(178, 145, 90, .32);
+  border-radius: 999px;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+.days__thumbs {
+  display: flex;
+  gap: 3px;
+  margin-top: auto;
+}
+.days__thumbs img {
+  width: clamp(18px, 3vw, 30px);
+  height: clamp(18px, 3vw, 30px);
+  object-fit: cover;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, .75);
+  opacity: .92;
+}
+
+.days__legend {
+  margin: clamp(18px, 3vh, 28px) auto 0;
+  max-width: 620px;
+  font-size: 10.5px;
+  line-height: 1.9;
+  letter-spacing: .12em;
+  text-align: center;
+  color: #a49b8e;
+}
+
+/* 没有实拍的日期：降噪，但仍可点进去看“全池随机” */
+.days__cell.is-empty {
+  opacity: .62;
+}
+.days__cell.is-empty:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--line);
+}
+/* 空日期格也要有可见焦点环，否则键盘走到这里完全看不出来 */
+.days__cell.is-empty:focus-visible {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--gold);
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* 节日小字 */
+.days__holiday {
+  font-size: 8px;
+  line-height: 1.2;
+  letter-spacing: .08em;
+  color: var(--holiday-tint, var(--gold));
+  opacity: .92;
+}
+
+/* 单日页底部导航（与日历页共用样式表） */
+.foot__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .foot__links {
+    gap: 6px 12px;
+  }
+}
+.foot__links a {
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-indent: .18em;
+  color: #b0a698;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .3s, border-color .3s;
+}
+.foot__links a:hover,
+.foot__links a:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+.foot__links .foot__upload {
+  margin-top: 0;
+}
+.foot__links .is-off {
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-indent: .18em;
+  color: #c8c0b4;
+  opacity: .55;
+  pointer-events: none;
+}
+.foot__index {
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: #a49b8e;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+@media (max-width: 640px) {
+  .days {
+    padding-top: 28px;
+  }
+  .days__cell {
+    min-height: 62px;
+    padding: 5px;
+    border-radius: 9px;
+  }
+  .days__thumbs {
+    display: none;
+  }
+  .days__count {
+    top: 3px;
+    right: 4px;
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .days__week {
+    font-size: 9px;
+    letter-spacing: .05em;
+  }
+  .days__grid {
+    gap: 4px;
+  }
+  .days__pad,
+  .days__cell {
+    min-height: 54px;
+  }
+  .days__cell {
+    padding: 4px;
+  }
+}
+
+.page--days .days {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .days__cell:hover,
+  .days__cell:focus-visible {
+    transform: none;
+  }
+  .days__title[data-dir],
+  .days__gridwrap[data-dir] {
+    animation: none !important;
+  }
+}

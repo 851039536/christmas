@@ -1,0 +1,161 @@
+/* ==========================================================
+   页面层与纸幕交接
+   同一时刻只挂一个页面：先用目标纸色的纸幕盖住，在幕后换页，再揭开。
+   不再叠加两页透明交叉淡入，也不再缩放整页（避免测量偏移与双 Canvas 同跑）。
+   `--` = 页面类型（card / days / upload），`is-` = 过渡状态（进 / 候场 / 到达态）。
+   时长由 App 按 config.ts 的 PAGE_TRANSITION 写到根元素上，这里只读变量。
+   ========================================================== */
+:root {
+  --veil-cover: .15s;
+  --veil-reveal: .23s;
+  --page-enter: .26s;
+}
+
+.page,
+.page-veil {
+  /* 中性纸面兜底：上传页与上传纸幕没有 data-season，用这一层 */
+  background: radial-gradient(120% 80% at 50% 30%, var(--paper-hi, #fffdf8) 0%, var(--paper, #f7f4ee) 42%, var(--paper-2, #efeae1) 100%);
+}
+
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  min-height: 0;
+  overflow: hidden;
+  /* transform 让层内的 position:fixed（.bg-canvas / .frames / .wish / .replay）以本层为包含块 */
+  transform: translateZ(0);
+  opacity: 1;
+  /* 颜色在图层上用本层主题解析，避免继承 body 上已固定的旧季节墨色 */
+  color: var(--ink);
+}
+
+/* 单页：页眉 / 主景 / 页脚三行 */
+.page--card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+
+/* 月历页、时光轴、年度概览、图鉴、祝福卡、关于与整理页：整层滚动 */
+.page--days,
+.page--timeline,
+.page--year,
+.page--scenes,
+.page--wish,
+.page--about,
+.page--upload {
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+/* 幕后换页后，新页在纸幕下淡入；只动透明度，不动 transform，避免照片量测被平移/缩放带偏 */
+.page.is-arriving {
+  animation: pageEnter var(--page-enter) var(--ease) both;
+}
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 纸幕：覆盖时升到不透明，换页完成后揭开 */
+.page-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: auto;
+}
+.page-veil.is-cover {
+  animation: veilCover var(--veil-cover) cubic-bezier(.4, 0, .4, 1) both;
+}
+.page-veil.is-reveal {
+  animation: veilReveal var(--veil-reveal) var(--ease) both;
+}
+@keyframes veilCover {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes veilReveal {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- 到达态：经换页进入贺卡时不重放完整入场 ----------
+   首次打开与「重播」不带 .is-arrival，仍按原有时间轴逐字 / 描线 / 弹入；
+   经纸幕到达时，页眉、主景、照片直接接近终态，只保留轻量的淡入与持续微动画。 */
+.page.is-arrival .masthead h1 span,
+.page.is-arrival .masthead__orn,
+.page.is-arrival .masthead__sub,
+.page.is-arrival .masthead__date,
+.page.is-arrival .masthead__holiday,
+.page.is-arrival .masthead__lunar {
+  animation: none !important;
+  opacity: 1;
+}
+.page.is-arrival .stage:not(.stage--story) {
+  transition: none;
+  opacity: 1;
+}
+.page.is-arrival .stage:not(.stage--story) .draw {
+  animation: none !important;
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+  opacity: 1 !important;
+}
+.page.is-arrival .stage:not(.stage--story) .scene-decor--pop,
+.page.is-arrival .stage:not(.stage--story) .scene-decor--fade,
+.page.is-arrival .stage:not(.stage--story) .scene-decor--sun {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+/* 冬季故事每一幕都是新的一幕：不套用到达态的“直接终态”，始终重放描线与装饰入场 */
+.page.is-arrival .wish {
+  animation: arrivalFade .3s ease .04s both;
+}
+.page.is-arrival .frames .frame {
+  animation: arrivalFade .3s ease .05s both !important;
+}
+.page.is-arrival .replay {
+  animation: none !important;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+@keyframes arrivalFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page.is-arriving,
+  .page-veil.is-cover,
+  .page-veil.is-reveal {
+    animation: none !important;
+  }
+  .page.is-arriving {
+    opacity: 1;
+  }
+  .page.is-arrival .wish,
+  .page.is-arrival .frames .frame {
+    animation: none !important;
+    opacity: 1;
+  }
+}

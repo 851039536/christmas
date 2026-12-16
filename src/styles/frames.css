@@ -1,75 +1,403 @@
 /* ==========================================================
-   图片圆框：入场 / 漂浮 / 占位与缺图态
+   每幕照片：1–3 张；形状 / 描边 / 胶带 / 色调 / 角标 / 投影 /
+   入场方式都由日期种子组合，CSS 只写每种原语一次
    ========================================================== */
-.frames{position:fixed;inset:0;z-index:5;pointer-events:none;}
-.frame{
-  position:absolute;margin:0;padding:0;border:0;background:none;
-  width:100px;opacity:0;pointer-events:none;
-  transform:rotate(var(--rot,0deg));
-  cursor:pointer;
+.frames {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
 }
-body.frames-on .frame{
-  pointer-events:auto;
-  animation:frameIn .95s cubic-bezier(.2,.9,.25,1) var(--d) both;
+.frame {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  width: 100px;
+  opacity: 0;
+  transform: rotate(var(--frame-rot, 0deg));
+  pointer-events: none;
 }
-.frame__bob{position:relative;}
-body.frames-on .frame__bob{
-  animation:float 9s ease-in-out infinite;
-  animation-delay:var(--bob,0s);
+/* 入场方式：四种非位移的入场只换关键帧名与时长，避免五份近似声明 */
+body.live .frame {
+  animation: var(--frame-anim, frameIn) var(--frame-in-dur, .95s) cubic-bezier(.2, .9, .25, 1)
+    var(--enter-delay) both;
 }
-.frame__circle{
-  position:relative;width:100%;aspect-ratio:1;padding:6px;
-  border-radius:50%;background:#fffdf8;border:1px solid var(--line);
-  box-shadow:0 12px 26px -22px rgba(64,52,38,.85);
-  transition:border-color .5s,box-shadow .5s,transform .5s var(--ease);
+body.live .frame[data-reveal="zoom"] {
+  --frame-anim: frameZoom;
+  --frame-in-dur: .9s;
 }
-.frame:hover .frame__circle{
-  border-color:var(--gold);
-  box-shadow:0 22px 36px -24px rgba(64,52,38,.7);
-  transform:translateY(-4px) scale(1.06);
+body.live .frame[data-reveal="spin"] {
+  --frame-anim: frameSpin;
+  --frame-in-dur: 1s;
 }
-/* 键盘可达：改为按钮语义后必须有可见焦点 */
-.frame:focus-visible{outline:none;}
-.frame:focus-visible .frame__circle{
-  border-color:var(--gold);
-  box-shadow:0 0 0 3px rgba(178,145,90,.28);
-  transform:translateY(-3px) scale(1.04);
+body.live .frame[data-reveal="flip"] {
+  --frame-anim: frameFlip;
+  --frame-in-dur: 1.05s;
 }
-.frame__inner{
-  position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;
-  background:#f3efe6;display:grid;place-items:center;
+body.live .frame[data-reveal="drop"] {
+  --frame-anim: frameDrop;
+  --frame-in-dur: .95s;
 }
-.frame__inner::after{
-  content:"";position:absolute;inset:5%;border-radius:50%;
-  border:1px solid rgba(216,209,196,.75);pointer-events:none;
+.frame__bob {
+  position: relative;
 }
-.frame img{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-  opacity:0;transition:opacity .7s ease;
-  filter:saturate(.94) contrast(.98);
-}
-.frame img:not([src]){display:none;}
-.frame.has-img img{opacity:1;}
-.frame__ph{
-  font-size:clamp(13px,1.4vw,18px);line-height:1;color:#c6bcab;
-  transition:opacity .4s;user-select:none;
-}
-.frame.has-img .frame__ph{opacity:0;}
-.frame figcaption{
-  position:absolute;left:50%;bottom:-1.5em;transform:translateX(-50%);
-  font-size:8.5px;letter-spacing:.34em;text-indent:.34em;
-  color:#a99f90;white-space:nowrap;
+body.live .frame__bob {
+  animation: float var(--frame-dur, 9s) ease-in-out var(--frame-bob, 0s) infinite;
 }
 
-/* 缺图 / 加载失败：保留占位，不显示空洞与破图图标 */
-.frame.is-missing .frame__circle{border-style:dashed;border-color:#d6c7b1;}
-.frame.is-missing .frame__ph{color:#bfae95;}
-.frame.is-missing img{display:none;}
-
-body.dragging .frame__circle{border-color:var(--gold);box-shadow:0 0 0 3px rgba(178,145,90,.14);}
-
-@keyframes frameIn{
-  from{opacity:0;transform:translate(var(--fx,0px),var(--fy,0px)) rotate(var(--rot,0deg)) scale(.84);}
-  to{opacity:1;transform:translate(0,0) rotate(var(--rot,0deg)) scale(1);}
+.frame__shape {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--paper-hi, #fffdf8);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 26px -22px rgba(64, 52, 38, .85);
+  display: grid;
+  place-items: center;
 }
-@keyframes float{0%,100%{transform:translateY(-4px);}50%{transform:translateY(4px);}}
+.frame img {
+  position: absolute;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity var(--photo-fade, .7s) ease;
+  filter: saturate(.94) contrast(.98);
+}
+.frame img:not([src]) {
+  display: none;
+}
+.frame.has-img img {
+  opacity: 1;
+}
+/* 页内轮换：旧图淡出、新图淡入，两层叠在同一个框里；时长由 PhotoFrame 写成 --photo-fade */
+.frame.has-img img.is-in {
+  animation: photoIn var(--photo-fade, .7s) ease both;
+}
+.frame img.is-out {
+  animation: photoOut var(--photo-fade, .7s) ease both;
+}
+.frame__ph {
+  font-size: clamp(13px, 1.4vw, 18px);
+  line-height: 1;
+  color: #c6bcab;
+  transition: opacity .4s;
+  user-select: none;
+}
+.frame.has-img .frame__ph {
+  opacity: 0;
+}
+.frame figcaption {
+  position: absolute;
+  left: 50%;
+  bottom: -1.5em;
+  transform: translateX(-50%);
+  font-size: 8.5px;
+  letter-spacing: .34em;
+  text-indent: .34em;
+  color: #a99f90;
+  white-space: nowrap;
+}
+
+/* ---------------- 描边 ---------------- */
+/* plain 用 .frame__shape 的基础 border，无需重复声明 */
+.frame[data-finish="gilt"] .frame__shape {
+  border-color: var(--gold);
+  outline: 1px solid rgba(178, 145, 90, .35);
+  outline-offset: 3px;
+}
+.frame[data-finish="double"] .frame__shape {
+  border: 3px double var(--line);
+}
+.frame[data-finish="dashed"] .frame__shape {
+  border: 1.5px dashed rgba(160, 140, 112, .85);
+}
+
+/* ---------------- 形状 ---------------- */
+/* 圆角矩形：主视觉单张 */
+.frame[data-shape="rounded"] .frame__shape {
+  border-radius: 16px;
+  padding: 7px;
+}
+.frame[data-shape="rounded"] img {
+  inset: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  border-radius: 11px;
+}
+
+/* 拍立得：三张一组的胶片感 */
+.frame[data-shape="polaroid"] .frame__shape {
+  border-radius: 5px;
+  padding: 8px 8px 25px;
+}
+.frame[data-shape="polaroid"] img {
+  inset: 8px 8px 25px 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 33px);
+  border-radius: 2px;
+}
+.frame[data-shape="polaroid"] figcaption {
+  bottom: 6px;
+  color: #b0a698;
+}
+
+/* 拱形：上半圆、下方直角，像一扇小窗 */
+.frame[data-shape="arch"] .frame__shape {
+  border-radius: 999px 999px 10px 10px;
+  padding: 7px;
+}
+.frame[data-shape="arch"] img {
+  inset: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  border-radius: 999px 999px 6px 6px;
+}
+
+/* 椭圆：横向拉长的镜片感（高度收在方框内，不影响排布） */
+.frame[data-shape="oval"] .frame__shape {
+  aspect-ratio: 4 / 3;
+  margin: 12.5% 0;
+  border-radius: 50%;
+}
+
+/* 邮票：白边 + 齿孔虚线 */
+.frame[data-shape="stamp"] .frame__shape {
+  border-radius: 3px;
+  padding: 9px;
+}
+.frame[data-shape="stamp"] img {
+  inset: 9px;
+  width: calc(100% - 18px);
+  height: calc(100% - 18px);
+  border-radius: 0;
+  outline: 1.5px dashed rgba(150, 130, 104, .55);
+  outline-offset: 3px;
+}
+
+/* 胶片：深色边框 + 两侧齿孔格 */
+.frame[data-shape="film"] .frame__shape {
+  border-radius: 3px;
+  padding: 0;
+  background: #262220;
+  border: 1px solid #1d1a17;
+}
+.frame[data-shape="film"] img {
+  inset: 9px 12px;
+  width: calc(100% - 24px);
+  height: calc(100% - 18px);
+  border-radius: 0;
+}
+.frame[data-shape="film"] .frame__shape::before,
+.frame[data-shape="film"] .frame__shape::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(248, 243, 232, .78) 0 5px,
+    rgba(255, 253, 248, .08) 5px 18px
+  );
+}
+.frame[data-shape="film"] .frame__shape::before {
+  left: 0;
+}
+.frame[data-shape="film"] .frame__shape::after {
+  right: 0;
+}
+
+/* ---------------- 胶带 ---------------- */
+.frame[data-tape="top"] .frame__bob::before,
+.frame[data-tape="top"] .frame__bob::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -10px;
+  width: 38%;
+  height: 20px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 250, 236, .94), rgba(226, 212, 186, .78));
+  border-left: 1px solid rgba(255, 255, 255, .8);
+  border-right: 1px solid rgba(255, 255, 255, .8);
+  border-bottom: 1px solid rgba(160, 142, 116, .28);
+  box-shadow: 0 2px 6px rgba(90, 74, 52, .2);
+}
+.frame[data-tape="top"] .frame__bob::before {
+  left: -6%;
+  transform: rotate(-7deg);
+}
+.frame[data-tape="top"] .frame__bob::after {
+  right: -6%;
+  transform: rotate(6deg);
+}
+.frame[data-tape="corner"] .frame__bob::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -9px;
+  right: -13px;
+  width: 56%;
+  height: 19px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 250, 236, .94), rgba(226, 212, 186, .8));
+  border-bottom: 1px solid rgba(160, 142, 116, .28);
+  box-shadow: 0 2px 6px rgba(90, 74, 52, .2);
+  transform: rotate(36deg);
+}
+
+/* ---------------- 色调 ---------------- */
+.frame[data-filter="warm"] img {
+  filter: saturate(1.06) sepia(.18) contrast(1.02);
+}
+.frame[data-filter="cool"] img {
+  filter: saturate(.86) brightness(1.03) contrast(1.03);
+}
+.frame[data-filter="mono"] img {
+  filter: grayscale(1) brightness(1.02) contrast(1.06);
+}
+.frame[data-filter="fade"] img {
+  filter: saturate(.6) brightness(1.08) contrast(.9);
+}
+
+/* ---------------- 角标 ---------------- */
+.frame[data-caption="none"] figcaption {
+  display: none;
+}
+.frame[data-caption="wide"] figcaption {
+  font-size: 9px;
+  letter-spacing: .62em;
+  text-indent: .62em;
+}
+.frame[data-caption="wide"]:not([data-shape="polaroid"]) figcaption {
+  bottom: -1.7em;
+}
+
+/* ---------------- 投影 ---------------- */
+/* soft 就是 .frame__shape 的基础投影，无需重复声明 */
+.frame[data-shadow="lift"] .frame__shape {
+  box-shadow: 0 20px 34px -20px rgba(64, 52, 38, .5);
+}
+.frame[data-shadow="deep"] .frame__shape {
+  box-shadow: 0 30px 44px -22px rgba(40, 30, 20, .62), 0 8px 16px -12px rgba(40, 30, 20, .45);
+}
+
+/* 缺图 / 加载失败：保留占位，不显示破图图标；淡出中的旧图仍可走完自己的动画 */
+.frame.is-missing .frame__shape {
+  border-style: dashed;
+  border-color: #d6c7b1;
+}
+.frame.is-missing .frame__ph {
+  color: #bfae95;
+}
+.frame.is-missing img.is-in {
+  display: none;
+}
+
+@keyframes frameIn {
+  from {
+    opacity: 0;
+    transform: translate(var(--frame-x, 0px), var(--frame-y, 0px)) rotate(var(--frame-rot, 0deg)) scale(.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) rotate(var(--frame-rot, 0deg)) scale(1);
+  }
+}
+@keyframes frameZoom {
+  from {
+    opacity: 0;
+    transform: rotate(var(--frame-rot, 0deg)) scale(.78);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--frame-rot, 0deg)) scale(1);
+  }
+}
+@keyframes frameSpin {
+  from {
+    opacity: 0;
+    transform: rotate(calc(var(--frame-rot, 0deg) + 26deg)) scale(.82);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--frame-rot, 0deg)) scale(1);
+  }
+}
+@keyframes frameFlip {
+  from {
+    opacity: 0;
+    transform: perspective(620px) rotateY(74deg) rotate(var(--frame-rot, 0deg)) scale(.92);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(620px) rotateY(0deg) rotate(var(--frame-rot, 0deg)) scale(1);
+  }
+}
+@keyframes frameDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-58px) rotate(var(--frame-rot, 0deg)) scale(.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(var(--frame-rot, 0deg)) scale(1);
+  }
+}
+@keyframes float {
+  0%, 100% {
+    transform: translateY(calc(var(--frame-amp, 4px) * -1));
+  }
+  50% {
+    transform: translateY(var(--frame-amp, 4px));
+  }
+}
+@keyframes photoIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes photoOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.live .frame {
+    animation: none !important;
+    opacity: 1;
+  }
+  body.live .frame__bob {
+    animation: none !important;
+  }
+  .frame img {
+    transition: none !important;
+  }
+  .frame__ph {
+    transition: none !important;
+  }
+  .frame.has-img img.is-in {
+    animation: none !important;
+    opacity: 1;
+  }
+  .frame img.is-out {
+    animation: none !important;
+    opacity: 0;
+  }
+}

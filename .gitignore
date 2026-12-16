@@ -4,6 +4,9 @@ dist-ssr/
 .vite/
 .artifacts/
 .playwright-cli/
+coverage/
+.eslintcache
+*.tsbuildinfo
 *.local
 .DS_Store
 Thumbs.db

@@ -1,0 +1,468 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
+import { SEASONS, STORY } from '../config';
+import { buildDayPlan } from '../lib/daily';
+import { holidayOf } from '../lib/holidays';
+import { applySurfaceTheme, setPageTitle, themeForDay } from '../lib/pageTheme';
+import { pickPhotoPool, stepPhotoDay } from '../lib/photoDates';
+import { PHOTO_BY_DAY, PHOTO_DAY_LIST, STATIC_PHOTOS } from '../lib/photos';
+import { snowflakePath } from '../lib/sceneKit';
+import { cssVars } from '../lib/styles';
+import { buildWinterStory } from '../lib/winterStory';
+import type { DayInfo } from '../types';
+import { useBackgroundCanvas } from '../hooks/useBackgroundCanvas';
+import { useBodyLive } from '../hooks/useBodyLive';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import { BackgroundCanvas } from './BackgroundCanvas';
+import { EmptyDay } from './EmptyDay';
+import { Footer } from './Footer';
+import { Masthead } from './Masthead';
+import { ReplayButton } from './ReplayButton';
+import { SeasonScene } from './SeasonScene';
+
+interface Props {
+  day: DayInfo;
+  isPinned: boolean;
+  /** 是否为当前活动页面：只有活动页可以写页签标题与响应键盘 */
+  active: boolean;
+  pageRef: RefObject<HTMLDivElement | null>;
+  onReplay?: (() => void) | undefined;
+}
+
+/** resize 防抖：量完主景再让背景地平线 / 光环对齐 */
+const RESIZE_DEBOUNCE_MS = 160;
+
+/** 桌面端左栏六幕目录的小型线稿符号（与冬季主景同一套细线语汇） */
+function ActGlyph({ index }: { index: number }) {
+  let shapes: ReactNode;
+  if (index === 0) {
+    shapes = <path d="M12 3l2.2 6.3L20.5 12l-6.3 2.7L12 21l-2.2-6.3L3.5 12l6.3-2.7Z" />;
+  } else if (index === 1) {
+    shapes = (
+      <>
+        <circle cx="12" cy="7.2" r="3" />
+        <circle cx="12" cy="15.6" r="5" />
+        <path d="M9.6 4.4h4.8M12 4.4V3" />
+      </>
+    );
+  } else if (index === 2) {
+    shapes = (
+      <>
+        <circle cx="12" cy="12" r="7.2" />
+        <circle cx="12" cy="12" r="3.4" />
+        <path d="M12 4.8V7.4M19.2 12h-2.6" />
+      </>
+    );
+  } else if (index === 3) {
+    shapes = (
+      <>
+        <path d="M3.2 11.2L12 4l8.8 7.2M5.4 9.6V20h13.2V9.6" />
+        <path d="M10.3 20v-5h3.4v5" />
+        <circle cx="12" cy="11.4" r="1.6" />
+      </>
+    );
+  } else if (index === 4) {
+    shapes = (
+      <>
+        <path d="M4.2 10.2h15.6V20H4.2ZM3 6.8h18v3.4H3Z" />
+        <path d="M12 6.8V20M8.4 6.8c-2.2-4 3.6-4.2 3.6.2 0-4.4 5.8-4.2 3.6-.2" />
+      </>
+    );
+  } else {
+    shapes = (
+      <>
+        <path d="M9.2 3.4h5.6M12 3.4v3M8.4 9h7.2l1.6 11H6.8ZM9.8 6.4h4.4l1 2.6H8.8Z" />
+        <path d="M12 12.2c1.4 1.4 1.4 3.4 0 4.4-1.4-1-1.4-3 0-4.4Z" />
+      </>
+    );
+  }
+  return (
+    <svg className="story__act-glyph" viewBox="0 0 24 24" aria-hidden="true">
+      {shapes}
+    </svg>
+  );
+}
+
+/**
+ * 冬季圣诞故事页：4 幕自动播放 + 手动切换，
+ * 每幕是一套冬季 SVG 主景，照片直接嵌在场景槽位里；
+ * 一轮播完回到第一幕时进入下一轮（wave），换一批照片。
+ */
+export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Props) {
+  const theme = SEASONS.winter;
+  const holiday = holidayOf(day);
+  const { pool, hasReal } = useMemo(
+    () => pickPhotoPool(day.key, STATIC_PHOTOS, PHOTO_BY_DAY, !isPinned),
+    [day.key, isPinned]
+  );
+  const isEmptyDay = isPinned && !hasReal;
+  const prevPhoto = useMemo(() => stepPhotoDay(day.key, PHOTO_DAY_LIST, -1), [day.key]);
+  const nextPhoto = useMemo(() => stepPhotoDay(day.key, PHOTO_DAY_LIST, 1), [day.key]);
+  const photoIndex = PHOTO_DAY_LIST.indexOf(day.key);
+  const prefersReduced = useReducedMotion();
+  const anim = useMemo(() => buildDayPlan(day, pool).anim, [day, pool]);
+
+  const [runId, setRunId] = useState(0);
+  const [actIndex, setActIndex] = useState(0);
+  const [wave, setWave] = useState(0);
+  /** 翻幕方向：决定新一幕从右侧还是左侧滑入（重播 / 首屏为 none） */
+  const [stepDir, setStepDir] = useState<'next' | 'prev' | 'none'>('none');
+  /** 标签页是否隐藏：隐藏时暂停自动推进与进度条，回到前台后重新计满一幕 */
+  const [pageHidden, setPageHidden] = useState(() => document.hidden);
+  const [timerTick, setTimerTick] = useState(0);
+  const plan = useMemo(() => buildWinterStory(day, pool, wave), [day, pool, wave]);
+  const totalActs = plan.acts.length;
+  const safeIndex = Math.min(actIndex, totalActs - 1);
+  const act = plan.acts[safeIndex] ?? plan.acts[0];
+  const isLast = safeIndex === totalActs - 1;
+  /** 末幕的收尾祝词单独成行；宽屏据此为主景让出这一行的高度 */
+  const showWish = isLast && plan.wish !== act.narration;
+  /** 右栏拍立得只展示本幕真正有图（落入槽位或回落）的照片；无图时给占位 */
+  const actPhotos = act.photos.filter((src): src is string => Boolean(src));
+
+  const sceneRef = useRef<SVGSVGElement>(null);
+  const headRef = useRef<HTMLElement>(null);
+  const footRef = useRef<HTMLElement>(null);
+  const swipeRef = useRef<{ id: number; x: number; y: number } | null>(null);
+
+  const { canvasRef, resize, measure, reset } = useBackgroundCanvas({
+    prefersReduced,
+    sceneRef,
+    season: 'winter',
+    seed: day.seed,
+    holidayAccent: holiday?.accent
+  });
+  useBodyLive(runId);
+
+  const title = holiday?.heading?.title ?? theme.title;
+  const sub = holiday?.heading?.sub ?? theme.sub;
+
+  useLayoutEffect(() => {
+    const page = headRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
+    if (!page) return;
+    applySurfaceTheme(page, themeForDay(day));
+    if (active) {
+      setPageTitle(isPinned ? [title, day.key] : [title, sub]);
+    }
+  }, [active, day, isPinned, pageRef, title, sub]);
+
+  const goNext = useCallback(() => {
+    setStepDir('next');
+    if (actIndex >= totalActs - 1) {
+      setActIndex(0);
+      setWave((n) => n + 1);
+    } else {
+      setActIndex(actIndex + 1);
+    }
+  }, [actIndex, totalActs]);
+
+  const goPrev = useCallback(() => {
+    if (actIndex <= 0) return;
+    setStepDir('prev');
+    setActIndex((index) => Math.max(0, index - 1));
+  }, [actIndex]);
+
+  const goToAct = useCallback(
+    (index: number) => {
+      if (index === safeIndex) return;
+      setStepDir(index > safeIndex ? 'next' : 'prev');
+      setActIndex(index);
+    },
+    [safeIndex]
+  );
+
+  const handleReplay = useCallback(() => {
+    onReplay?.();
+    setRunId((n) => n + 1);
+    setActIndex(0);
+    setWave(0);
+    setStepDir('none');
+    reset();
+  }, [onReplay, reset]);
+
+  // 自动推进：每幕停留 actMs 后翻到下一幕；标签页隐藏时暂停，回到前台重新计时
+  useEffect(() => {
+    if (prefersReduced || isEmptyDay) return;
+    const timer = window.setTimeout(() => {
+      if (!document.hidden) goNext();
+    }, STORY.actMs);
+    return () => window.clearTimeout(timer);
+  }, [goNext, prefersReduced, isEmptyDay, runId, timerTick]);
+
+  // 标签页可见性变化：隐藏时暂停进度条，回到前台时重置计时与进度
+  useEffect(() => {
+    const onVisibility = () => {
+      const hidden = document.hidden;
+      setPageHidden(hidden);
+      if (!hidden) setTimerTick((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  // 键盘左右键：只在当前活动页面生效
+  useEffect(() => {
+    if (!active || isEmptyDay) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
+        return;
+      }
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goNext();
+      } else if (event.key === 'ArrowLeft' && actIndex > 0) {
+        event.preventDefault();
+        goPrev();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [active, actIndex, goNext, goPrev, isEmptyDay]);
+
+  // 换幕后重测地平线与顶星光环（Canvas 本身跨幕持续存在）；
+  // 顶星 pop 入场有延迟，1.3s 后再测一次，让光环对准顶星实际位置
+  useEffect(() => {
+    measure();
+    const timer = window.setTimeout(measure, 1300);
+    return () => window.clearTimeout(timer);
+  }, [measure, safeIndex, wave, runId, day.key]);
+
+  // 字体就绪后重测一次（加载失败也照样量）
+  useEffect(() => {
+    const fonts = document.fonts;
+    if (!fonts || !fonts.ready) return;
+    let cancelled = false;
+    const settle = () => {
+      if (cancelled) return;
+      measure();
+    };
+    fonts.ready.then(settle, settle);
+    return () => {
+      cancelled = true;
+    };
+  }, [measure]);
+
+  // resize：防抖后重算画布尺寸、粒子与地平线
+  useEffect(() => {
+    let timer = 0;
+    const handleResize = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        resize();
+      }, RESIZE_DEBOUNCE_MS);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [resize]);
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType === 'mouse') return;
+    swipeRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+
+  const handlePointerUp = (event: ReactPointerEvent<HTMLElement>) => {
+    const start = swipeRef.current;
+    swipeRef.current = null;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < STORY.swipePx || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < 0) {
+      goNext();
+    } else if (actIndex > 0) {
+      goPrev();
+    }
+  };
+
+  const handlePointerCancel = () => {
+    swipeRef.current = null;
+  };
+
+  const footer = (
+    <Footer
+      footRef={footRef}
+      dayKey={day.key}
+      isPinned={isPinned}
+      realCount={hasReal ? pool.length : 0}
+      shownCount={plan.distinctPhotos}
+      prevPhoto={prevPhoto}
+      nextPhoto={nextPhoto}
+      photoIndex={photoIndex}
+      photoTotal={PHOTO_DAY_LIST.length}
+      story
+    />
+  );
+
+  if (isEmptyDay) {
+    return (
+      <>
+        <BackgroundCanvas canvasRef={canvasRef} />
+        <Masthead headRef={headRef} day={day} theme={theme} anim={anim} />
+        <EmptyDay dayKey={day.key} />
+        {footer}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <BackgroundCanvas canvasRef={canvasRef} />
+      <Masthead headRef={headRef} day={day} theme={theme} anim={anim} />
+      <main
+        className="stage stage--story"
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+      >
+        <section
+          className="story"
+          aria-label="冬季圣诞故事"
+          style={cssVars({
+            '--story-act': `${STORY.enterMs}ms`,
+            '--story-dur': `${STORY.actMs}ms`
+          })}
+        >
+          <div className="story__spread">
+            <nav className="story__rail story__rail--acts" aria-label="故事章节目录">
+              <p className="story__rail-title">六幕 · 圣诞故事</p>
+              <ol className="story__acts">
+                {plan.acts.map((item, index) => {
+                  const name = item.label.split(' · ')[1] ?? item.label;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className="story__act"
+                        aria-label={item.label}
+                        aria-current={index === safeIndex ? 'step' : undefined}
+                        onClick={() => goToAct(index)}
+                      >
+                        <span className="story__act-num">{String(index + 1).padStart(2, '0')}</span>
+                        <ActGlyph index={index} />
+                        <span className="story__act-name">{name}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+
+            <div className={`story__center${showWish ? ' has-wish' : ''}`}>
+              <div className="story__view" data-dir={stepDir} key={`${runId}-${wave}-${act.id}`}>
+                <div className="story__scene">
+                  <SeasonScene
+                    svgRef={sceneRef}
+                    season="winter"
+                    scene={act.scene}
+                    anim={anim}
+                    photos={act.photos}
+                  />
+                </div>
+                <div className="story__copy">
+                  <p className="story__label">
+                    <span className="story__label-text">{act.label}</span>
+                  </p>
+                  <p className="story__line">{act.narration}</p>
+                  {showWish && <p className="story__wish">{plan.wish}</p>}
+                </div>
+              </div>
+              <nav className="story__nav" aria-label="故事分幕">
+                <button
+                  type="button"
+                  className="story__arrow"
+                  onClick={goPrev}
+                  disabled={actIndex === 0}
+                  aria-label="上一幕"
+                >
+                  <svg className="story__icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14.5 6.5L9 12l5.5 5.5" />
+                  </svg>
+                </button>
+                <div className="story__steps">
+                  <div className="story__dots" role="group" aria-label="选择幕">
+                    {plan.acts.map((item, index) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="story__dot"
+                        aria-label={`第 ${index + 1} 幕 · ${item.label.split(' · ')[1] ?? item.label}`}
+                        aria-current={index === safeIndex ? 'step' : undefined}
+                        onClick={() => goToAct(index)}
+                      />
+                    ))}
+                  </div>
+                  {!prefersReduced && (
+                    <span className="story__progress" aria-hidden="true">
+                      <span
+                        key={`${runId}-${wave}-${act.id}-${timerTick}`}
+                        className={`story__progress-fill${pageHidden ? ' is-paused' : ''}`}
+                      />
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="story__arrow"
+                  onClick={goNext}
+                  aria-label={isLast ? '再看一遍' : '下一幕'}
+                >
+                  <svg className="story__icon" viewBox="0 0 24 24" aria-hidden="true">
+                    {isLast ? (
+                      <>
+                        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
+                        <path d="M19.5 4.6v4.2h-4.2" />
+                      </>
+                    ) : (
+                      <path d="M9.5 6.5L15 12l-5.5 5.5" />
+                    )}
+                  </svg>
+                </button>
+              </nav>
+            </div>
+
+            <aside className="story__rail story__rail--photos" aria-hidden="true">
+              <p className="story__rail-title">这一幕的照片</p>
+              <p className="story__rail-meta">{act.label}</p>
+              <div className="story__snaps" key={`${runId}-${wave}-${act.id}`}>
+                {actPhotos.length > 0 ? (
+                  actPhotos.map((src, index) => (
+                    <figure
+                      key={`${index}-${src}`}
+                      className="story__snap"
+                      style={cssVars({
+                        '--snap-tilt': `${((day.seed + index * 53) % 7) - 3}deg`
+                      })}
+                    >
+                      <img src={src} alt="" loading="lazy" />
+                      <figcaption>{String(index + 1).padStart(2, '0')}</figcaption>
+                    </figure>
+                  ))
+                ) : (
+                  <div className="story__snap-empty">
+                    <svg viewBox="-12 -12 24 24" aria-hidden="true">
+                      <path d={snowflakePath(0, 0, 7)} />
+                    </svg>
+                    <span>相册里还没有照片</span>
+                  </div>
+                )}
+              </div>
+            </aside>
+          </div>
+        </section>
+      </main>
+      {footer}
+      <ReplayButton onReplay={handleReplay} />
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {`第 ${safeIndex + 1} 幕，共 ${totalActs} 幕 · ${act.label}`}
+      </div>
+    </>
+  );
+}

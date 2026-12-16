@@ -1,0 +1,582 @@
+/* ==========================================================
+   祝福卡：左侧实时预览卡片，右侧选择季节 / 主景 / 配图 / 文案
+   卡片按季节自带一套配色变量，内部主景与文字直接继承
+   ========================================================== */
+
+.wishpage {
+  position: relative;
+  z-index: 2;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(26px, 5vh, 64px) clamp(14px, 3vw, 40px) 96px;
+}
+
+.wish__head {
+  text-align: center;
+  margin-bottom: clamp(18px, 3vh, 30px);
+}
+.wish__back {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: #9a9186;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .3s, border-color .3s;
+}
+.wish__back:hover,
+.wish__back:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+.wish__head h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 400;
+  letter-spacing: .24em;
+  text-indent: .24em;
+}
+.wish__head h1:focus {
+  outline: none;
+}
+.wish__sub {
+  margin: 10px 0 0;
+  font-size: 11px;
+  letter-spacing: .16em;
+  color: #a49b8e;
+}
+.wish__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px clamp(12px, 2vw, 24px);
+  margin-top: 14px;
+}
+.wish__nav a {
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  text-indent: .16em;
+  color: #b0a698;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .3s, border-color .3s;
+}
+.wish__nav a:hover,
+.wish__nav a:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+
+/* ---- 两栏布局 ---- */
+.wish__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  gap: clamp(18px, 3vw, 36px);
+  align-items: start;
+}
+.wish__preview {
+  position: sticky;
+  top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ---- 预览卡片：季节配色 ---- */
+.wish-card[data-season="spring"] {
+  --gold: #c18092;
+  --pine: #7d9070;
+  --ink: #3d3a33;
+  --line: #e2d6c9;
+  --paper: #fbf7f1;
+  --paper-hi: #fffdf9;
+  --paper-2: #f2eae0;
+  --scene-fill: rgba(125, 144, 112, .05);
+  --canopy-fill: rgba(193, 128, 146, .05);
+  --glow: rgba(255, 245, 246, .75);
+}
+.wish-card[data-season="summer"] {
+  --gold: #4f8f97;
+  --pine: #5d8578;
+  --ink: #333b3a;
+  --line: #cfdcd8;
+  --paper: #f6f7f2;
+  --paper-hi: #fdfefa;
+  --paper-2: #e9eeea;
+  --scene-fill: rgba(93, 133, 120, .05);
+  --canopy-fill: rgba(79, 143, 151, .05);
+  --glow: rgba(240, 252, 250, .6);
+}
+.wish-card[data-season="autumn"] {
+  --gold: #b5723f;
+  --pine: #8a6b45;
+  --ink: #3d352c;
+  --line: #dfd0bd;
+  --paper: #f8f3e9;
+  --paper-hi: #fffcf5;
+  --paper-2: #efe4d3;
+  --scene-fill: rgba(181, 114, 63, .06);
+  --canopy-fill: rgba(181, 114, 63, .07);
+  --glow: rgba(255, 248, 236, .7);
+}
+.wish-card[data-season="winter"] {
+  --gold: #b2915a;
+  --pine: #5f7362;
+  --ink: #38332c;
+  --line: #d8d1c4;
+  --paper: #f7f4ee;
+  --paper-hi: #fffdf8;
+  --paper-2: #efeae1;
+  --scene-fill: rgba(95, 115, 98, .05);
+  --canopy-fill: rgba(178, 145, 90, .05);
+  --glow: rgba(255, 249, 235, .75);
+}
+
+.wish-card {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  padding: clamp(12px, 1.8vw, 20px);
+  border: 1px solid var(--line, #e2d6c9);
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      120% 85% at 50% 22%,
+      var(--paper-hi, #fffdf9) 0%,
+      var(--paper, #fbf7f1) 46%,
+      var(--paper-2, #f4eee5) 100%
+    );
+  color: var(--ink, #38332c);
+  box-shadow: 0 24px 48px -32px rgba(80, 60, 36, .58);
+  transition: border-color .4s, box-shadow .4s;
+}
+.wish-card__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(12px, 1.8vw, 18px) clamp(12px, 1.8vw, 18px) clamp(48px, 7vw, 58px);
+  border: 1px solid rgba(178, 145, 90, .26);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, .34);
+  overflow: hidden;
+}
+.wish-card__inner::before,
+.wish-card__inner::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--gold, #b2915a);
+  opacity: .4;
+  pointer-events: none;
+}
+.wish-card__inner::before {
+  top: 8px;
+  left: 8px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.wish-card__inner::after {
+  right: 8px;
+  bottom: 8px;
+  border-left: 0;
+  border-top: 0;
+}
+.wish-card__label {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: .34em;
+  text-indent: .34em;
+  color: var(--gold, #b2915a);
+}
+.wish-card__scene {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: clamp(190px, 23vw, 232px);
+  margin-top: 4px;
+}
+.wish-card__scene .scene-wrap {
+  max-width: min(190px, 44vw);
+}
+.wish-card__scene .scene-wrap::before {
+  display: none;
+}
+.wish-card__scene svg.scene {
+  max-height: clamp(180px, 22vw, 224px);
+  animation: wishSceneIn .5s var(--ease) both;
+}
+@keyframes wishSceneIn {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+.wish-card__copy {
+  min-height: 84px;
+  padding: 0 6px;
+  text-align: center;
+}
+.wish-card__text {
+  margin: 8px 0 0;
+  font-size: clamp(14px, 1.7vw, 17px);
+  line-height: 1.85;
+  letter-spacing: .08em;
+  color: var(--ink, #38332c);
+  text-wrap: balance;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.wish-card__sign {
+  margin: 8px 0 0;
+  font-size: 10px;
+  letter-spacing: .16em;
+  color: #9a9186;
+}
+
+/* 右下角漂浮的拍立得配图 */
+.wish-card__photo {
+  position: absolute;
+  right: clamp(14px, 2.4vw, 26px);
+  bottom: clamp(14px, 2.2vw, 22px);
+  z-index: 2;
+  width: clamp(72px, 8.6vw, 96px);
+  margin: 0;
+  padding: 5px 5px 16px;
+  background: #fffdf8;
+  border: 1px solid #e6dfd3;
+  box-shadow: 0 12px 24px -16px rgba(64, 52, 38, .6);
+  transform-origin: 60% 80%;
+  animation: wishPhotoIn .55s var(--ease) both;
+}
+.wish-card__photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+@keyframes wishPhotoIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(calc(var(--photo-rot, -3deg) - 8deg)) scale(.86);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--photo-rot, -3deg)) scale(1);
+  }
+}
+
+/* ---- 操作按钮 ---- */
+.wish__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.wish__btn {
+  padding: 9px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, .78);
+  color: #8f8779;
+  font-family: inherit;
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  cursor: pointer;
+  transition: color .3s, border-color .3s, background .3s, transform .2s, box-shadow .3s;
+}
+.wish__btn:hover,
+.wish__btn:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: #fffdf8;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(178, 145, 90, .18);
+}
+.wish__btn:active {
+  transform: scale(.96);
+}
+.wish__btn--primary {
+  color: #fffdf8;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.wish__btn--primary:hover,
+.wish__btn--primary:focus-visible {
+  color: #fffdf8;
+  background: var(--gold);
+  border-color: var(--gold);
+  filter: brightness(1.05);
+}
+.wish__btn--primary.is-ok {
+  animation: wishCopyPop .35s var(--ease);
+}
+@keyframes wishCopyPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.wish__status {
+  min-height: 1em;
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: #b5723f;
+}
+
+/* ---- 设置面板 ---- */
+.wish__panel {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2vh, 20px);
+  min-width: 0;
+  max-width: 100%;
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 253, 248, .5);
+}
+.wish__group-title {
+  margin: 0 0 8px;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: .3em;
+  color: var(--gold);
+}
+.wish__group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.wish__group-head .wish__group-title {
+  margin: 0;
+}
+.wish__link-btn {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: #8f8779;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: color .3s, border-color .3s;
+}
+.wish__link-btn:hover,
+.wish__link-btn:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+
+.wish__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.wish__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 253, 248, .72);
+  color: #8f8779;
+  font-family: inherit;
+  font-size: 10.5px;
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: color .3s, border-color .3s, background .3s, transform .2s;
+}
+.wish__chip:hover,
+.wish__chip:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: #fffdf8;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(178, 145, 90, .16);
+}
+.wish__chip:active {
+  transform: scale(.96);
+}
+.wish__chip.is-active {
+  color: #fffdf8;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.wish__chip small {
+  font-size: 7.5px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  opacity: .65;
+}
+.wish__chip--scene {
+  border-radius: 10px;
+  padding: 6px 11px;
+  font-size: 10px;
+  letter-spacing: .05em;
+  text-align: left;
+}
+.wish__chip-no {
+  font-size: 8px;
+  letter-spacing: .08em;
+  opacity: .55;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+/* 配图横滑选择条 */
+.wish__photos {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 2px 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+.wish__photo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffdf8;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color .25s, transform .25s, box-shadow .25s;
+}
+.wish__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(.94) contrast(.98);
+}
+.wish__photo--none {
+  display: grid;
+  place-items: center;
+  font-family: inherit;
+  font-size: 9.5px;
+  letter-spacing: .08em;
+  color: #9a9186;
+  background: rgba(255, 253, 248, .62);
+}
+.wish__photo:hover,
+.wish__photo:focus-visible {
+  border-color: var(--gold);
+  transform: translateY(-2px);
+  outline: none;
+}
+.wish__photo.is-active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(178, 145, 90, .28);
+}
+.wish__hint {
+  margin: 6px 0 0;
+  font-size: 10px;
+  letter-spacing: .08em;
+  color: #a49b8e;
+}
+.wish__hint a {
+  color: var(--gold);
+}
+
+.wish__textarea,
+.wish__input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: .06em;
+  color: var(--ink);
+  background: rgba(255, 253, 248, .8);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  transition: border-color .3s, box-shadow .3s;
+}
+.wish__textarea {
+  min-height: 86px;
+  max-height: 180px;
+  resize: vertical;
+}
+.wish__input {
+  padding: 9px 12px;
+}
+.wish__textarea:focus,
+.wish__input:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(178, 145, 90, .18);
+}
+.wish__counter {
+  margin: 4px 2px 0;
+  text-align: right;
+  font-size: 9px;
+  letter-spacing: .1em;
+  color: #a49b8e;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+@media (max-width: 860px) {
+  .wish__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wish__preview {
+    position: static;
+  }
+  .wish-card__scene {
+    height: clamp(180px, 42vw, 220px);
+  }
+}
+
+@media (max-width: 640px) {
+  .wishpage {
+    padding: clamp(22px, 4vh, 40px) 12px 88px;
+  }
+  .wish-card__scene {
+    height: 190px;
+  }
+  .wish-card__scene svg.scene {
+    max-height: 184px;
+  }
+  .wish-card__scene .scene-wrap {
+    max-width: min(170px, 44vw);
+  }
+  .wish__btn {
+    padding: 8px 15px;
+    font-size: 10px;
+  }
+  .wish__photo {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wish-card,
+  .wish-card__scene svg.scene,
+  .wish-card__photo,
+  .wish__btn,
+  .wish__chip,
+  .wish__photo,
+  .wish__link-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+  .wish__btn:active,
+  .wish__chip:active {
+    transform: none;
+  }
+}

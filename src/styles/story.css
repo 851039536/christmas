@@ -1,0 +1,606 @@
+/* ==========================================================
+   冬季圣诞故事：4 幕连续演绎，照片嵌在主景槽位里
+   版式复用 .page--card 三行（页眉 / 主景 / 页脚），这里只排故事列
+   ========================================================== */
+
+.stage--story {
+  align-items: center;
+  padding: 0 clamp(14px, 4vw, 40px);
+}
+
+.story {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(560px, 100%);
+  min-height: 0;
+  touch-action: pan-y;
+}
+
+.story__spread {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.story__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 左右栏只在宽屏显示；移动端与平板保留原来的单列 */
+.story__rail {
+  display: none;
+}
+
+.story__view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  animation: storyActIn var(--story-act, .6s) var(--ease) both;
+}
+.story__view[data-dir="next"] {
+  animation-name: storyActNext;
+}
+.story__view[data-dir="prev"] {
+  animation-name: storyActPrev;
+}
+
+.story__scene {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+}
+
+/* 统一取景：所有冬季模板共享同一条地面基线（viewBox y=428）与同一取景宽度 272，
+   按主体（宽 × 地面上高度）× 比例缩放并水平居中；高的场景向上长、矮的场景贴地，
+   翻幕时地面与背景地平线始终重合、不跳动。变换只作用在 .scene__art，
+   .ground-ref 留在变换外、仍落在 y=428。数值由各模板主体包围盒推算，
+   改动场景构图或槽位后需同步这里的系数。 */
+.scene-wrap[data-scene="winter-tree"] {
+  --art-x: 2.5px;
+  --art-y: 7px;
+  --art-s: 0.984;
+}
+.scene-wrap[data-scene="winter-snowman"] {
+  --art-x: -79.7px;
+  --art-y: -218.8px;
+  --art-s: 1.511;
+}
+.scene-wrap[data-scene="winter-wreath"] {
+  --art-x: -14.9px;
+  --art-y: -42.6px;
+  --art-s: 1.099;
+}
+.scene-wrap[data-scene="winter-cottage"] {
+  --art-x: -22.3px;
+  --art-y: -126.4px;
+  --art-s: 1.295;
+}
+.scene-wrap[data-scene="winter-sleigh"] {
+  --art-x: -112.3px;
+  --art-y: -265px;
+  --art-s: 1.619;
+}
+.scene-wrap[data-scene="winter-lantern"] {
+  --art-x: -42.5px;
+  --art-y: -121.1px;
+  --art-s: 1.283;
+}
+
+.stage--story .scene__art,
+.gallery__frame .scene__art,
+.wish-card__scene .scene__art {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: translate(var(--art-x, 0px), var(--art-y, 0px)) scale(var(--art-s, 1));
+}
+
+.stage--story .scene-wrap {
+  max-width: min(310px, 42vw);
+}
+
+.stage--story svg.scene {
+  max-height: min(44vh, 440px);
+}
+
+.story__copy {
+  min-height: clamp(58px, 9vh, 88px);
+  padding: 0 6px;
+  text-align: center;
+}
+
+.story__label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: clamp(6px, 1.2vh, 14px) 0 0;
+  font-size: 9px;
+  letter-spacing: .34em;
+  color: var(--gold);
+}
+.story__label-text {
+  display: inline-block;
+  /* 抵消最后一个字后面的 letter-spacing，让文字视觉居中 */
+  margin-right: -.34em;
+}
+.story__label::before,
+.story__label::after {
+  content: "";
+  width: clamp(14px, 3vw, 26px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+  opacity: .55;
+}
+.story__label::after {
+  transform: scaleX(-1);
+}
+
+.story__line {
+  margin: clamp(5px, .9vh, 9px) 0 0;
+  font-size: clamp(13px, 1.7vw, 16px);
+  line-height: 1.8;
+  letter-spacing: .08em;
+  color: #5d5549;
+  text-wrap: balance;
+}
+
+.story__wish {
+  margin: clamp(4px, .8vh, 8px) 0 0;
+  font-size: clamp(11px, 1.3vw, 13px);
+  line-height: 1.7;
+  letter-spacing: .1em;
+  color: #8f8779;
+  text-wrap: balance;
+}
+.story__wish::before {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 1px;
+  margin: 0 auto 6px;
+  background: var(--line);
+}
+
+/* 文案逐项淡入，与主景描线错开半拍 */
+.story__view .story__label,
+.story__view .story__line,
+.story__view .story__wish {
+  animation: storyCopyIn .55s var(--ease) both;
+}
+.story__view .story__line {
+  animation-delay: .08s;
+}
+.story__view .story__wish {
+  animation-delay: .16s;
+}
+@keyframes storyCopyIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- 分幕导航：上一幕 / 圆点 / 下一幕（末幕变「再看一遍」） ---- */
+.story__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.4vw, 14px);
+  margin-top: clamp(4px, 1vh, 10px);
+}
+
+.story__arrow {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 253, 248, .7);
+  color: #8f8779;
+  font-family: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: color .3s, border-color .3s, background .3s, opacity .3s, transform .15s;
+}
+.story__icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.story__arrow:hover:not(:disabled),
+.story__arrow:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: #fffdf8;
+  outline: none;
+}
+.story__arrow:focus-visible {
+  box-shadow: 0 0 0 3px rgba(178, 145, 90, .22);
+}
+.story__arrow:active:not(:disabled) {
+  transform: scale(.94);
+}
+.story__arrow:disabled {
+  opacity: .32;
+  cursor: default;
+}
+
+.story__dots {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.story__steps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 自动推进进度：当前幕停留期间从 0 走到 100%，手动翻幕 / 回到前台会重置 */
+.story__progress {
+  position: relative;
+  display: block;
+  width: 78px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(178, 145, 90, .16);
+  overflow: hidden;
+}
+.story__progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gold);
+  opacity: .7;
+  transform-origin: 0 50%;
+  animation: storyProgress var(--story-dur, 10s) linear both;
+}
+.story__progress-fill.is-paused {
+  animation-play-state: paused;
+}
+@keyframes storyProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.story__dot {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.story__dot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  opacity: .45;
+  transform: translate(-50%, -50%);
+  transition: opacity .3s, background .3s, width .3s;
+}
+.story__dot[aria-current="step"]::before {
+  width: 16px;
+  background: var(--gold);
+  opacity: 1;
+}
+.story__dot:hover::before,
+.story__dot:focus-visible::before {
+  opacity: 1;
+}
+.story__dot:focus-visible {
+  outline: none;
+}
+.story__dot:focus-visible::before {
+  box-shadow: 0 0 0 3px rgba(178, 145, 90, .2);
+}
+
+@keyframes storyActIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes storyActNext {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes storyActPrev {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ==========================================================
+   宽屏画页（≥1024px，与 config.ts 的 WIDE_BP 一致）：
+   左栏六幕目录 / 中间主景与文案 / 右栏当前幕照片拍立得
+   ========================================================== */
+@media (min-width: 1024px) {
+  .story {
+    width: min(1180px, 100%);
+  }
+
+  .story__spread {
+    display: grid;
+    grid-template-columns: minmax(150px, 210px) minmax(0, 560px) minmax(170px, 250px);
+    column-gap: clamp(20px, 3vw, 48px);
+    align-items: center;
+    justify-content: center;
+  }
+
+  .story__rail {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .story__rail--acts {
+    align-items: stretch;
+  }
+  .story__rail--photos {
+    align-items: center;
+    text-align: center;
+  }
+
+  .stage--story .scene-wrap {
+    max-width: min(420px, 32vw);
+  }
+  .stage--story svg.scene {
+    width: auto;
+    height: min(44vh, 540px);
+    max-height: none;
+    max-width: min(420px, 30vw);
+  }
+}
+
+/* 高屏（≥900px 高）再放大一档，1280×720 等短屏保持克制，避免挤出页脚 */
+@media (min-width: 1024px) and (min-height: 900px) {
+  .stage--story .scene-wrap {
+    max-width: min(440px, 32vw);
+  }
+  .stage--story svg.scene {
+    height: min(50vh, 600px);
+  }
+}
+
+/* 末幕收尾祝词多占一行：主景相应让出这一行加安全边距的高度，保证文案、导航与页脚不重叠 */
+@media (min-width: 1024px) {
+  .story__center.has-wish svg.scene {
+    height: min(calc(44vh - 56px), 484px);
+  }
+}
+@media (min-width: 1024px) and (min-height: 900px) {
+  .story__center.has-wish svg.scene {
+    height: min(calc(50vh - 56px), 544px);
+  }
+}
+
+.story__rail-title {
+  margin: 0 0 10px;
+  font-size: 9px;
+  letter-spacing: .3em;
+  text-indent: .3em;
+  color: #a49b8e;
+}
+
+.story__rail--photos .story__rail-title {
+  margin-bottom: 4px;
+}
+
+.story__rail-meta {
+  margin: 0 0 12px;
+  font-size: 10px;
+  letter-spacing: .16em;
+  color: var(--gold);
+  opacity: .85;
+}
+
+/* ---- 左栏：六幕目录 ---- */
+.story__acts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.story__act {
+  display: grid;
+  grid-template-columns: 22px 18px 1fr;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px 9px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #9a9186;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color .3s, background .3s, box-shadow .3s;
+}
+
+.story__act-num {
+  font-size: 10px;
+  letter-spacing: .06em;
+  font-variant-numeric: tabular-nums;
+  color: #b6ab9a;
+  transition: color .3s;
+}
+
+.story__act-glyph {
+  width: 18px;
+  height: 18px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .85;
+}
+
+.story__act-name {
+  font-size: 13px;
+  letter-spacing: .2em;
+  white-space: nowrap;
+}
+
+.story__act:hover {
+  color: var(--ink);
+  background: rgba(255, 253, 248, .5);
+}
+.story__act:focus-visible {
+  outline: none;
+  color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(178, 145, 90, .28);
+}
+.story__act[aria-current="step"] {
+  color: var(--gold);
+  background: rgba(255, 253, 248, .82);
+  box-shadow: inset 0 0 0 1px rgba(178, 145, 90, .28), 0 8px 20px -18px rgba(64, 52, 38, .6);
+}
+.story__act[aria-current="step"] .story__act-num {
+  color: var(--gold);
+}
+
+/* ---- 右栏：当前幕照片拍立得（装饰性重复，宽度随视口高度缩放） ---- */
+.story__snaps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(6px, 1vh, 12px);
+}
+
+.story__snap {
+  position: relative;
+  margin: 0;
+  width: clamp(78px, 11vh, 130px);
+  padding: 5px 5px 18px;
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: 0 14px 26px -22px rgba(64, 52, 38, .85);
+  transform: rotate(var(--snap-tilt, 0deg));
+  animation: snapIn .6s var(--ease) both;
+}
+.story__snap:nth-child(2) {
+  animation-delay: .08s;
+}
+.story__snap:nth-child(3) {
+  animation-delay: .16s;
+}
+/* 本幕只有一张照片时放大成单张拍立得，避免右栏显得单薄 */
+.story__snap:only-child {
+  width: clamp(108px, 15vh, 176px);
+}
+.story__snap img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 2px;
+  background: var(--paper-2);
+  filter: saturate(.94) contrast(.98);
+}
+.story__snap figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  text-align: center;
+  font-size: 8px;
+  letter-spacing: .28em;
+  text-indent: .28em;
+  color: #b0a698;
+}
+
+.story__snap-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 8px;
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: #a49b8e;
+}
+.story__snap-empty svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1;
+  opacity: .55;
+}
+
+@keyframes snapIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) rotate(var(--snap-tilt, 0deg));
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--snap-tilt, 0deg));
+  }
+}
+
+@media (max-width: 640px) {
+  .stage--story {
+    padding: 0 12px;
+  }
+  .stage--story .scene-wrap {
+    max-width: min(186px, 48vw);
+  }
+  .stage--story svg.scene {
+    max-height: min(40vh, 320px);
+  }
+  .story__copy {
+    min-height: 64px;
+  }
+  .story__line {
+    font-size: 13px;
+    line-height: 1.75;
+  }
+  .story__nav {
+    margin-top: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story__view,
+  .story__view .story__label,
+  .story__view .story__line,
+  .story__view .story__wish,
+  .story__snap {
+    animation: none !important;
+  }
+  .story__arrow,
+  .story__act,
+  .story__dot::before {
+    transition: none !important;
+  }
+  .story__progress {
+    display: none;
+  }
+}

@@ -1,12 +1,16 @@
-export function Wish() {
+import type { RefObject } from 'react';
+
+interface Props {
+  text: string;
+  wishTitle: string;
+  wishRef: RefObject<HTMLDivElement | null>;
+}
+
+export function Wish({ text, wishTitle, wishRef }: Props) {
   return (
-    <div className="wish" id="wish">
-      <p>
-        愿你被这世界温柔以待，
-        <br />
-        愿所有心愿都有回音。
-      </p>
-      <strong>MERRY CHRISTMAS &amp; HAPPY NEW YEAR</strong>
+    <div className="wish" ref={wishRef}>
+      <p>{text}</p>
+      <strong>{wishTitle}</strong>
     </div>
   );
 }

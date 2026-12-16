@@ -1,73 +1,365 @@
 /* ==========================================================
-   舞台与圣诞树：描线 / 彩球 / 顶星
+   舞台与四季主景：统一由 SceneRenderer 渲染，样式按图元类名控制
    ========================================================== */
-.stage{
-  position:relative;z-index:2;
-  display:flex;align-items:center;justify-content:center;
-  padding:0 clamp(14px,4vw,64px);min-height:0;
-  opacity:0;
-  transition:opacity .9s var(--ease),filter .9s var(--ease);
+.stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 clamp(14px, 4vw, 64px);
+  min-height: 0;
+  opacity: 0;
+  transition: opacity .9s var(--ease);
 }
-body.tree-on .stage{opacity:1;}
-
-.tree-wrap{
-  position:relative;display:flex;justify-content:center;align-items:center;
-  max-width:min(340px,50vw);
-}
-.tree-wrap::before{
-  content:"";position:absolute;left:50%;top:54%;
-  width:min(520px,44vw);height:min(520px,44vw);
-  transform:translate(-50%,-50%);
-  background:radial-gradient(circle,rgba(255,243,220,.8) 0%,rgba(255,243,220,0) 68%);
-  pointer-events:none;
-}
-svg.tree{
-  position:relative;width:100%;height:auto;
-  max-height:min(58vh,540px);
-  overflow:visible;
+body.scene-on .stage {
+  opacity: 1;
 }
 
-.g-lines{stroke:var(--pine);stroke-width:1.1;fill:none;stroke-linejoin:round;stroke-linecap:round;}
-.tree-fill{fill:rgba(95,115,98,.05);}
-.shadow{fill:rgba(120,105,85,.07);}
-.paper-fill{fill:#f9f6f0;}
-.g-orn circle{fill:none;stroke:var(--gold);stroke-width:1.1;
-              transform-box:fill-box;transform-origin:center;}
-.bell,.gift{stroke:var(--pine);stroke-width:1.1;fill:none;}
-.bell path,.gift path,.bell circle{stroke-linecap:round;stroke-linejoin:round;}
-.gift .ribbon{stroke:var(--gold);}
-.star{stroke:var(--gold);stroke-width:1.2;fill:none;stroke-linejoin:round;
-      transform-box:fill-box;transform-origin:center;
-      filter:drop-shadow(0 0 6px rgba(178,145,90,.3));}
-
-/* 描线：基础是“未画出”，进入“树”幕后按相对延迟绘制 */
-.draw{stroke-dasharray:var(--len,600);stroke-dashoffset:var(--len,600);}
-body.tree-on .draw{animation:draw var(--dur,1.2s) cubic-bezier(.4,0,.2,1) var(--d,0s) both;}
-body.tree-on .paper-fill.draw{
-  animation:draw var(--dur,1.2s) cubic-bezier(.4,0,.2,1) var(--d,0s) both,
-            appear .5s ease var(--d,0s) both;
-}
-@keyframes draw{to{stroke-dashoffset:0;}}
-@keyframes appear{from{opacity:0;}to{opacity:1;}}
-
-/* 彩球：弹入后持续闪烁 */
-.g-orn circle{transform:scale(0);opacity:0;}
-body.tree-on .g-orn circle{
-  animation:pop .55s cubic-bezier(.2,1.5,.4,1) var(--d,0s) both,
-            twinkle 4.2s ease-in-out calc(var(--d,0s) + .55s) infinite;
-}
-@keyframes pop{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
-@keyframes twinkle{0%,100%{opacity:.42;}50%{opacity:1;}}
-
-/* 顶星 */
-.star{transform:scale(0);opacity:0;}
-body.tree-on .star{animation:starIn .9s cubic-bezier(.2,1.4,.3,1) var(--d) both;}
-@keyframes starIn{
-  0%{transform:scale(.2) rotate(-25deg);opacity:0;}
-  60%{transform:scale(1.12) rotate(4deg);opacity:1;}
-  100%{transform:scale(1) rotate(0);opacity:1;}
+/* 单页：桌面端主景顶部对齐并限高，给下方祝词留出完整空间 */
+@media (min-width: 641px) {
+  .stage {
+    align-items: flex-start;
+    padding-top: clamp(4px, 1.5vh, 14px);
+  }
+  .stage svg.scene {
+    max-height: min(46vh, 420px);
+  }
 }
 
-@media (max-width:620px){
-  .tree-wrap{max-width:min(200px,46vw);}
+.scene-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: min(360px, 54vw);
+}
+.scene-wrap::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  width: min(540px, 46vw);
+  height: min(540px, 46vw);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, var(--glow, rgba(255, 249, 235, .75)) 0%, rgba(255, 249, 235, 0) 68%);
+  pointer-events: none;
+}
+svg.scene {
+  position: relative;
+  width: 100%;
+  height: auto;
+  max-height: min(58vh, 540px);
+  overflow: visible;
+}
+
+/* ---- 图元基础样式：默认松绿细线、无填充 ---- */
+svg.scene path,
+svg.scene circle,
+svg.scene ellipse,
+svg.scene line {
+  stroke: var(--pine);
+  stroke-width: 1.1;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+svg.scene .g-lines {
+  stroke: var(--pine);
+}
+svg.scene .fill-only {
+  stroke: none !important;
+}
+svg.scene .shadow {
+  fill: rgba(120, 105, 85, .07);
+  stroke: none;
+}
+svg.scene .scene-fill {
+  fill: var(--scene-fill, rgba(95, 115, 98, .05));
+}
+svg.scene .canopy-fill {
+  fill: var(--canopy-fill, rgba(181, 114, 63, .06));
+}
+svg.scene .paper-fill {
+  fill: var(--paper-hi, #f9f6f0);
+}
+svg.scene .soft-fill {
+  fill: rgba(255, 253, 248, .55);
+}
+svg.scene .gold {
+  stroke: var(--gold);
+}
+svg.scene .gold-fill {
+  fill: var(--gold);
+  fill-opacity: .35;
+}
+svg.scene .gold-dot {
+  fill: var(--gold);
+  stroke: none;
+}
+svg.scene .ink-dot {
+  fill: var(--ink, #38332c);
+  stroke: none;
+}
+svg.scene .vein {
+  stroke-width: .7;
+  opacity: .6;
+}
+svg.scene .smoke {
+  stroke-width: .9;
+  opacity: .55;
+}
+svg.scene .cloud-line {
+  stroke-width: 1;
+}
+svg.scene .wind-line {
+  stroke-width: .8;
+  opacity: .45;
+}
+svg.scene .mast {
+  stroke-width: 1.2;
+}
+svg.scene .sail {
+  fill: rgba(255, 253, 248, .55);
+}
+svg.scene .grass-line {
+  stroke-width: 1;
+}
+svg.scene .star {
+  filter: drop-shadow(0 0 6px rgba(178, 145, 90, .3));
+}
+svg.scene .star path {
+  stroke: var(--gold);
+}
+svg.scene .window-lit .soft-fill {
+  fill: rgba(226, 196, 122, .24);
+}
+svg.scene .lantern-glow .soft-fill {
+  fill: rgba(226, 196, 122, .22);
+}
+svg.scene .maple-shape {
+  fill: rgba(181, 114, 63, .08);
+}
+svg.scene .ginkgo-shape {
+  fill: rgba(181, 114, 63, .08);
+}
+
+/* ---- 描线：基础是“未画出”，进入「景」幕后按相对延迟绘制 ---- */
+.draw {
+  stroke-dasharray: var(--draw-len, 600);
+  stroke-dashoffset: var(--draw-len, 600);
+}
+body.scene-on .draw {
+  animation: draw var(--draw-dur, 1.2s) cubic-bezier(.4, 0, .2, 1) var(--enter-delay, 0s) both,
+             appear .5s ease var(--enter-delay, 0s) both;
+}
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---- 装饰入场：pop 弹出 / fade 淡入 / sun 旋转放大 ---- */
+.scene-decor {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.scene-decor--pop {
+  opacity: 0;
+  transform: scale(0);
+}
+body.scene-on .scene-decor--pop {
+  animation: pop .6s cubic-bezier(.2, 1.4, .35, 1) var(--enter-delay, 0s) both;
+}
+.scene-decor--fade {
+  opacity: 0;
+}
+body.scene-on .scene-decor--fade {
+  animation: fadeIn .7s ease var(--enter-delay, 0s) both;
+}
+.scene-decor--sun {
+  opacity: 0;
+  transform: scale(.2) rotate(-18deg);
+}
+body.scene-on .scene-decor--sun {
+  animation: sunIn 1s cubic-bezier(.2, 1.3, .3, 1) var(--enter-delay, 0s) both;
+}
+@keyframes pop {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes sunIn {
+  from { transform: scale(.2) rotate(-18deg); opacity: 0; }
+  to { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+/* ---- 持续微动画：入场结束后继续轻摆，节奏随日期变化 ---- */
+.scene-decor__sway {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+body.scene-on .sway--bell {
+  transform-origin: 50% 0%;
+  animation: bellSwing calc(5.2s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+body.scene-on .sway--blossom {
+  animation: blossomSway calc(6.4s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+body.scene-on .sway--leaf {
+  animation: leafSway calc(5.6s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+body.scene-on .sway--grass {
+  transform-origin: 50% 100%;
+  animation: grassSway calc(7.2s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+body.scene-on .sway--gull {
+  animation: gullGlide calc(9s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+body.scene-on .sway--cloud {
+  animation: cloudDrift calc(24s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+body.scene-on .sway--twinkle {
+  animation: twinkle calc(4.2s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+body.scene-on .sway--float {
+  animation: gentleFloat calc(6.4s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.2px); }
+}
+
+@keyframes bellSwing {
+  0%, 100% { transform: rotate(-3.2deg); }
+  50% { transform: rotate(3.2deg); }
+}
+@keyframes blossomSway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+@keyframes leafSway {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+@keyframes gullGlide {
+  0%, 100% { transform: translate(-5px, 1px); }
+  50% { transform: translate(5px, -3px); }
+}
+@keyframes cloudDrift {
+  0%, 100% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+}
+@keyframes grassSway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+
+/* ---- 场景内嵌照片（冬季故事）：照片画在 SVG 坐标系里，随主景缩放与摆动 ---- */
+svg.scene .photo-ring {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.5;
+}
+svg.scene .photo-wire {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: .9;
+}
+svg.scene .photo-cap {
+  fill: var(--gold);
+  stroke: none;
+}
+svg.scene .photo-glow {
+  fill: rgba(226, 196, 122, .24);
+  stroke: none;
+}
+body.scene-on svg.scene .scene-photo .photo-glow {
+  animation: glowPulse calc(4.6s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+@keyframes glowPulse {
+  0%, 100% { opacity: .72; }
+  50% { opacity: 1; }
+}
+svg.scene .scene-photo__img {
+  opacity: 0;
+  filter: saturate(.94) contrast(.98);
+}
+svg.scene .scene-photo.has-img .scene-photo__img {
+  opacity: 1;
+}
+svg.scene .scene-photo.has-img .scene-photo__img.is-in {
+  animation: photoIn var(--photo-fade, .7s) ease both;
+}
+svg.scene .scene-photo__img.is-out {
+  animation: photoOut var(--photo-fade, .7s) ease both;
+}
+
+/* 仅用于测量地平线，不参与视觉 */
+.ground-ref {
+  stroke: transparent !important;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .scene-wrap {
+    max-width: min(220px, 50vw);
+  }
+}
+
+/* 宽屏单页：按视口高度分档放大主景，避免短屏挤压祝词与页脚（断点与 config.ts 的 WIDE_BP 一致） */
+@media (min-width: 1024px) {
+  .stage:not(.stage--story) .scene-wrap {
+    max-width: min(520px, 42vw);
+  }
+  .stage:not(.stage--story) svg.scene {
+    width: auto;
+    height: min(48vh, 560px);
+    max-height: none;
+    max-width: min(500px, 40vw);
+  }
+}
+@media (min-width: 1024px) and (min-height: 900px) {
+  .stage:not(.stage--story) svg.scene {
+    height: min(54vh, 640px);
+  }
+}
+
+/* 减少动态效果：直接显示所有图元终态 */
+@media (prefers-reduced-motion: reduce) {
+  body.scene-on .draw {
+    animation: none !important;
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+  body.scene-on .scene-decor--pop,
+  body.scene-on .scene-decor--fade,
+  body.scene-on .scene-decor--sun {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  body.scene-on .scene-decor__sway {
+    animation: none !important;
+    transform: none !important;
+  }
+  body.scene-on svg.scene .scene-photo .photo-glow {
+    animation: none !important;
+    opacity: 1;
+  }
+  svg.scene .scene-photo.has-img .scene-photo__img.is-in {
+    animation: none !important;
+    opacity: 1;
+  }
+  svg.scene .scene-photo__img.is-out {
+    animation: none !important;
+    opacity: 0;
+  }
 }

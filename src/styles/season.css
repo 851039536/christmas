@@ -1,0 +1,150 @@
+/* ==========================================================
+   四季主题：配色 / 日期行 / 照片管理入口
+   纸面色调用页面图层上的 data-season 变量 + 多层渐变实现；
+   每个 .page / .page-veil 各自持有一份，换页时旧页不会被新页染色
+   ========================================================== */
+
+.page[data-season="spring"],
+.page-veil[data-season="spring"] {
+  --paper: #fbf7f1;
+  --paper-hi: #fffdf9;
+  --paper-2: #f2eae0;
+  --ink: #3d3a33;
+  --gold: #c18092;
+  --pine: #7d9070;
+  --line: #e2d6c9;
+  --scene-fill: rgba(125, 144, 112, .05);
+  --canopy-fill: rgba(193, 128, 146, .05);
+  --glow: rgba(255, 245, 246, .75);
+}
+.page[data-season="summer"],
+.page-veil[data-season="summer"] {
+  --paper: #f6f7f2;
+  --paper-hi: #fdfefa;
+  --paper-2: #e9eeea;
+  --ink: #333b3a;
+  --gold: #4f8f97;
+  --pine: #5d8578;
+  --line: #cfdcd8;
+  --scene-fill: rgba(93, 133, 120, .05);
+  --canopy-fill: rgba(79, 143, 151, .05);
+  --glow: rgba(240, 252, 250, .6);
+}
+.page[data-season="autumn"],
+.page-veil[data-season="autumn"] {
+  --paper: #f8f3e9;
+  --paper-hi: #fffcf5;
+  --paper-2: #efe4d3;
+  --ink: #3d352c;
+  --gold: #b5723f;
+  --pine: #8a6b45;
+  --line: #dfd0bd;
+  --scene-fill: rgba(181, 114, 63, .06);
+  --canopy-fill: rgba(181, 114, 63, .07);
+  --glow: rgba(255, 248, 236, .7);
+}
+.page[data-season="winter"],
+.page-veil[data-season="winter"] {
+  --paper: #f7f4ee;
+  --paper-hi: #fffdf8;
+  --paper-2: #efeae1;
+  --ink: #38332c;
+  --gold: #b2915a;
+  --pine: #5f7362;
+  --line: #d8d1c4;
+  --scene-fill: rgba(95, 115, 98, .05);
+  --canopy-fill: rgba(178, 145, 90, .05);
+  --glow: rgba(255, 249, 235, .75);
+}
+
+.page[data-season],
+.page-veil[data-season] {
+  background:
+    /* 暗角：强度随日期 */
+    radial-gradient(130% 110% at 50% 42%,
+      rgba(0, 0, 0, 0) 55%,
+      rgba(74, 56, 36, calc(var(--day-vignette, .4) * .09)) 100%),
+    /* 冷暖薄雾：warm > 0 偏暖，warm < 0 偏冷 */
+    linear-gradient(180deg,
+      rgba(255, 246, 232, calc(max(var(--day-warm, 0), 0) * .08)),
+      rgba(0, 0, 0, 0) 55%,
+      rgba(212, 226, 238, calc(max(var(--day-warm, 0), -1) * -.06))),
+    /* 纸面明暗：light > 0 提亮，light < 0 压暗 */
+    linear-gradient(180deg,
+      rgba(255, 255, 255, calc(max(var(--day-light, 0), 0) * .10)),
+      rgba(58, 44, 28, calc(max(var(--day-light, 0), -1) * -.05))),
+    /* 主纸面渐变：中心高度随日期 */
+    radial-gradient(120% 80% at 50% var(--day-sky-y, 30%),
+      var(--paper-hi, #fffdf8) 0%, var(--paper) 42%, var(--paper-2) 100%);
+}
+
+/* 日期行 */
+.masthead__date {
+  margin: clamp(8px, 1.4vh, 14px) 0 0;
+  font-size: clamp(9px, 1vw, 11px);
+  letter-spacing: .26em;
+  text-indent: .26em;
+  color: #9a9186;
+  opacity: 0;
+}
+body.live .masthead__date {
+  animation: fadeIn .9s ease .5s both;
+}
+
+/* 节日徽标 */
+.masthead__holiday {
+  display: inline-block;
+  margin: clamp(8px, 1.2vh, 12px) 0 0;
+  padding: 2px 10px;
+  border: 1px solid var(--holiday-tint, var(--gold));
+  border-radius: 999px;
+  font-size: 9px;
+  letter-spacing: .28em;
+  text-indent: .28em;
+  color: var(--holiday-tint, var(--gold));
+  opacity: 0;
+}
+body.live .masthead__holiday {
+  animation: fadeIn .9s ease var(--enter-delay, .6s) both;
+}
+
+/* 农历节日当天的农历日期小字，如「八月十五」 */
+.masthead__lunar {
+  margin: clamp(4px, .7vh, 7px) 0 0;
+  font-size: 9px;
+  letter-spacing: .18em;
+  text-indent: .18em;
+  color: #a49b8e;
+  opacity: 0;
+}
+body.live .masthead__lunar {
+  animation: fadeIn .9s ease var(--enter-delay, .72s) both;
+}
+
+/* 底部照片管理入口 */
+.foot__upload {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 10px;
+  letter-spacing: .22em;
+  text-indent: .22em;
+  color: #b0a698;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .3s, border-color .3s;
+}
+.foot__upload:hover,
+.foot__upload:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.live .masthead .date,
+  body.live .masthead__holiday,
+  body.live .masthead__lunar {
+    animation: none !important;
+    opacity: 1;
+  }
+}

@@ -3,26 +3,44 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Merry Christmas · 圣诞快乐</title>
+<title>四季成长相册</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7f4ee'/%3E%3Cpath d='M16 4l3 8 8 .6-6 5 2 8-7-4.4L9 25.6l2-8-6-5 8-.6z' fill='none' stroke='%23b2915a' stroke-width='1.6'/%3E%3C/svg%3E">
 <!--
   ============================================================
-  照片：把图片放进 public/photos/，按 01.jpg … 12.jpg 命名即可
-      数量在 src/config.ts 里改 photoCount（6 / 12 / 18）
-      也可以点击圆框选图 / 把图片拖进圆框（本地预览）
-  分幕：序 → 树 → 影 → 愿，自动推进，也可点击 / 方向键 / 滑动切换
+  照片：把图片放进 public/photos/（或开发模式打开 #/upload 上传）
+      春 / 夏 / 秋 每天从图池随机抽取 1–3 张，布局、相框风格与动画按日期变化
+      冬季把照片嵌进六幕圣诞故事主景的槽位（树上挂饰、窗户、花环、礼物、提灯）
+      照片按 EXIF 拍摄日期归入当天，打开 #/days 查看日历
+  单页：标题 / 主景 / 照片 / 祝词同屏，进入后自动播放一轮，右下角可重播
+  冬季：6 幕圣诞故事，约 10 秒自动翻幕并显示进度，也可用按钮 / 圆点 / 左右键 / 滑动切换
+  页面：#/ 今天、#/days 日历、#/day/YYYY-MM-DD 某一天、#/timeline 时光轴、
+       #/year[/YYYY] 年度概览、#/scenes[/季节] 四季图鉴、#/wish 祝福卡、
+       #/about 关于与玩法、#/upload 整理相册
+  预览：/?date=2026-04-01 可查看任意日期，#/day/2026-12-25 可分享单日
   开发：npm run dev   构建：npm run build
   ============================================================
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<!-- 层叠契约：基础 → 过渡层 → 季节主题 → 组件（后加载的覆盖前者，勿随意调换） -->
 <link rel="stylesheet" href="/src/styles/base.css">
+<link rel="stylesheet" href="/src/styles/transition.css">
+<link rel="stylesheet" href="/src/styles/season.css">
 <link rel="stylesheet" href="/src/styles/tree.css">
 <link rel="stylesheet" href="/src/styles/frames.css">
 <link rel="stylesheet" href="/src/styles/scenes.css">
+<link rel="stylesheet" href="/src/styles/story.css">
+<link rel="stylesheet" href="/src/styles/wings.css">
+<link rel="stylesheet" href="/src/styles/timeline.css">
+<link rel="stylesheet" href="/src/styles/gallery.css">
+<link rel="stylesheet" href="/src/styles/year.css">
+<link rel="stylesheet" href="/src/styles/wish.css">
+<link rel="stylesheet" href="/src/styles/about.css">
+<link rel="stylesheet" href="/src/styles/upload.css">
+<link rel="stylesheet" href="/src/styles/days.css">
 </head>
-<body data-act="intro">
+<body>
 <div id="root"></div>
 <script type="module" src="/src/main.tsx"></script>
 </body>

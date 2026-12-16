@@ -1,29 +1,42 @@
 import type { RefObject } from 'react';
-import { CONFIG, TIMELINE } from '../config';
+import { TIMELINE } from '../config';
+import { formatDay } from '../lib/calendar';
+import { holidayOf } from '../lib/holidays';
+import { lunarOf } from '../lib/lunar';
 import { cssVars } from '../lib/styles';
-
-const TITLE = 'Merry Christmas';
+import type { AnimPreset, DayInfo, SeasonTheme } from '../types';
 
 interface Props {
   headRef: RefObject<HTMLElement | null>;
+  day: DayInfo;
+  theme: SeasonTheme;
+  anim: AnimPreset;
 }
 
-export function Masthead({ headRef }: Props) {
+export function Masthead({ headRef, day, theme, anim }: Props) {
+  const holiday = holidayOf(day);
+  const lunar = holiday && (holiday.lunar || holiday.eve) ? lunarOf(day) : null;
+  const title = holiday?.heading?.title ?? theme.title;
+  const sub = holiday?.heading?.sub ?? theme.sub;
+
   return (
     <header className="masthead" ref={headRef}>
-      <h1 id="title">
-        {Array.from(TITLE).map((ch, i) => (
-          <span key={`${ch}-${i}`} style={cssVars({ '--d': `${(i * CONFIG.titleStep).toFixed(2)}s` })}>
+      <h1 tabIndex={-1}>
+        {Array.from(title).map((ch, i) => (
+          <span
+            key={`${ch}-${i}`}
+            style={cssVars({ '--enter-delay': `${(i * anim.titleStep).toFixed(2)}s` })}
+          >
             {ch === ' ' ? '\u00A0' : ch}
           </span>
         ))}
       </h1>
       <svg
-        className="orn"
+        className="masthead__orn"
         viewBox="0 0 120 12"
         fill="none"
         aria-hidden="true"
-        style={cssVars({ '--d': `${TIMELINE.intro.orn}s` })}
+        style={cssVars({ '--enter-delay': `${TIMELINE.intro.orn}s` })}
       >
         <path d="M2 6H46M74 6H118" stroke="currentColor" strokeWidth=".8" opacity=".55" />
         <path
@@ -32,9 +45,29 @@ export function Masthead({ headRef }: Props) {
           opacity=".85"
         />
       </svg>
-      <p className="sub" style={cssVars({ '--d': `${TIMELINE.intro.sub}s` })}>
-        圣诞快乐
+      <p className="masthead__sub" style={cssVars({ '--enter-delay': `${TIMELINE.intro.sub}s` })}>
+        {sub}
       </p>
+      <p className="masthead__date">
+        {formatDay(day)} · {theme.name}
+      </p>
+      {holiday && (
+        <p
+          className="masthead__holiday"
+          style={cssVars({ '--enter-delay': `${TIMELINE.intro.holiday}s` })}
+        >
+          {holiday.label}
+        </p>
+      )}
+      {lunar && (
+        <p
+          className="masthead__lunar"
+          style={cssVars({ '--enter-delay': `${TIMELINE.intro.lunar}s` })}
+        >
+          {lunar.monthCn}
+          {lunar.dayCn}
+        </p>
+      )}
     </header>
   );
 }

@@ -1,0 +1,63 @@
+/* ==========================================================
+   首页单页（春 / 夏 / 秋）宽屏翼角装饰
+   静态线稿，位于背景画布之上、主景与照片之下；<1024px 不显示
+   ========================================================== */
+
+.wings {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.wings__side {
+  position: absolute;
+  top: 50%;
+  width: clamp(132px, 15vw, 240px);
+  height: auto;
+  transform: translateY(-50%);
+  overflow: visible;
+}
+
+.wings__side--left {
+  left: clamp(10px, 2.4vw, 46px);
+}
+
+.wings__side--right {
+  right: clamp(10px, 2.4vw, 46px);
+}
+
+.wing-motif {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.wing-motif--gold {
+  color: var(--gold);
+}
+
+.wing-motif--pine {
+  color: var(--pine);
+}
+
+.wing-motif--spark {
+  fill: currentColor;
+  stroke: none;
+}
+
+.wing-motif--blossom {
+  fill: var(--paper-hi);
+}
+
+/* 与 config.ts 的 WIDE_BP 保持一致 */
+@media (min-width: 1024px) {
+  .wings {
+    display: block;
+  }
+}

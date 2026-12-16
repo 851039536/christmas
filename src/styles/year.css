@@ -1,0 +1,356 @@
+/* ==========================================================
+   年度概览：十二个月热度格 / 季节分布条 / 年度统计
+   页面滚动由 .page--year（styles/transition.css）承担
+   ========================================================== */
+
+.year {
+  position: relative;
+  z-index: 2;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(26px, 5vh, 64px) clamp(14px, 3vw, 40px) 96px;
+}
+
+.year__head {
+  text-align: center;
+  margin-bottom: clamp(18px, 3vh, 30px);
+}
+.year__back {
+  display: inline-block;
+  margin-bottom: 14px;
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: #9a9186;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .3s, border-color .3s;
+}
+.year__back:hover,
+.year__back:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+.year__head h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 400;
+  letter-spacing: .24em;
+  text-indent: .24em;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+.year__head h1:focus {
+  outline: none;
+}
+.year__sub {
+  margin: 10px 0 0;
+  font-size: 11px;
+  letter-spacing: .16em;
+  color: #a49b8e;
+}
+.year__stat {
+  margin: 6px 0 0;
+  font-size: 10.5px;
+  letter-spacing: .14em;
+  color: #8f8779;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+.year__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px clamp(12px, 2vw, 24px);
+  margin-top: 14px;
+}
+.year__nav a {
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  text-indent: .16em;
+  color: #b0a698;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .3s, border-color .3s;
+}
+.year__nav a:hover,
+.year__nav a:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+.year__nav .is-current {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.year__view {
+  animation: yearViewIn .38s var(--ease) both;
+}
+@keyframes yearViewIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- 统计卡片与季节分布 ---- */
+.year__stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(14px, 2vw, 22px);
+  align-items: stretch;
+}
+.year__tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.2vw, 12px);
+}
+.year__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: clamp(12px, 1.6vw, 18px) 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, .56);
+  text-align: center;
+  animation: yearTileIn .5s var(--ease) both;
+}
+.year__tile:nth-child(1) { animation-delay: .04s; }
+.year__tile:nth-child(2) { animation-delay: .1s; }
+.year__tile:nth-child(3) { animation-delay: .16s; }
+.year__tile:nth-child(4) { animation-delay: .22s; }
+@keyframes yearTileIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.year__tile-num {
+  font-size: clamp(20px, 2.6vw, 30px);
+  line-height: 1.1;
+  color: var(--ink);
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+.year__tile:nth-child(1) .year__tile-num,
+.year__tile:nth-child(4) .year__tile-num {
+  color: var(--gold);
+}
+.year__tile-label {
+  font-size: 9.5px;
+  letter-spacing: .14em;
+  color: #9a9186;
+}
+
+.year__seasons {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: clamp(12px, 1.6vw, 18px) clamp(12px, 1.8vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, .46);
+}
+.year__season {
+  display: grid;
+  grid-template-columns: 70px 1fr 28px;
+  align-items: center;
+  gap: 10px;
+}
+.year__season-name {
+  font-size: 11px;
+  letter-spacing: .14em;
+  color: #8f8779;
+  white-space: nowrap;
+}
+.year__season-name small {
+  margin-left: 4px;
+  font-size: 8px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  opacity: .6;
+}
+.year__bar {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(178, 145, 90, .14);
+  overflow: hidden;
+}
+.year__bar-fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--bar-ratio, 0) * 100%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(178, 145, 90, .42), var(--gold));
+  transform-origin: 0 50%;
+  animation: yearBar .9s var(--ease) var(--bar-delay, 0ms) both;
+}
+@keyframes yearBar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.year__season-num {
+  font-size: 10.5px;
+  color: #8f8779;
+  text-align: right;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+/* ---- 十二个月卡片 ---- */
+.year__months {
+  list-style: none;
+  margin: clamp(16px, 2.4vh, 24px) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: clamp(10px, 1.4vw, 16px);
+}
+.year__month {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  height: 100%;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, .52);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .3s, background .3s, box-shadow .3s, transform .3s;
+  animation: yearMonthIn .5s var(--ease) var(--reveal-delay, 0ms) both;
+}
+@keyframes yearMonthIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.year__month:hover,
+.year__month:focus-visible {
+  border-color: var(--gold);
+  background: rgba(255, 253, 248, .85);
+  box-shadow: 0 14px 30px -24px rgba(90, 68, 38, .5);
+  transform: translateY(-3px);
+  outline: none;
+}
+.year__month:focus-visible {
+  box-shadow: 0 0 0 3px rgba(178, 145, 90, .22), 0 14px 30px -24px rgba(90, 68, 38, .5);
+}
+.year__month.is-empty {
+  opacity: .78;
+}
+.year__month.is-empty:hover {
+  opacity: 1;
+}
+.year__month-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.year__month-head strong {
+  font-size: clamp(15px, 1.7vw, 19px);
+  font-weight: 400;
+  letter-spacing: .12em;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+.year__month-season {
+  font-size: 9px;
+  letter-spacing: .12em;
+  color: #a49b8e;
+}
+.year__badge {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid rgba(178, 145, 90, .4);
+  border-radius: 999px;
+  font-size: 8px;
+  letter-spacing: .14em;
+  color: var(--gold);
+}
+.year__heat {
+  display: grid;
+  grid-template-columns: repeat(7, 9px);
+  gap: 4px;
+  padding: 2px 0;
+}
+.year__cell {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(56, 44, 28, .08);
+  transition: background .3s, transform .3s;
+}
+.year__cell.is-1 { background: rgba(178, 145, 90, .36); }
+.year__cell.is-2 { background: rgba(178, 145, 90, .64); }
+.year__cell.is-3 { background: var(--gold); }
+.year__cell.is-holiday {
+  box-shadow: 0 0 0 1.5px rgba(178, 145, 90, .55);
+}
+.year__month:hover .year__cell.is-holiday,
+.year__month:focus-visible .year__cell.is-holiday {
+  box-shadow: 0 0 0 1.5px var(--gold);
+}
+.year__month-meta {
+  margin-top: auto;
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: #8f8779;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+.year__empty {
+  margin: clamp(24px, 4vh, 40px) auto 0;
+}
+
+@media (max-width: 760px) {
+  .year__stats {
+    grid-template-columns: 1fr;
+  }
+  .year__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .year {
+    padding: clamp(22px, 4vh, 40px) 12px 88px;
+  }
+  .year__months {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .year__month {
+    padding: 12px 12px 10px;
+    gap: 8px;
+  }
+  .year__heat {
+    grid-template-columns: repeat(7, 8px);
+    gap: 3px;
+  }
+  .year__cell {
+    width: 8px;
+    height: 8px;
+  }
+  .year__season {
+    grid-template-columns: 64px 1fr 26px;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year__view,
+  .year__tile,
+  .year__bar-fill,
+  .year__month {
+    animation: none !important;
+  }
+  .year__month,
+  .year__back,
+  .year__nav a,
+  .year__cell {
+    transition: none !important;
+  }
+  .year__month:hover,
+  .year__month:focus-visible {
+    transform: none;
+  }
+}

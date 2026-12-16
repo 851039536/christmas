@@ -1,0 +1,329 @@
+/* ==========================================================
+   照片管理页：开发模式上传 / 静态构建只读
+   页面的滚动与布局由 .page--upload 图层承担（styles/transition.css）
+   ========================================================== */
+
+.upload {
+  position: relative;
+  z-index: 2;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(28px, 6vh, 72px) clamp(16px, 4vw, 48px) 96px;
+}
+
+.upload__head {
+  text-align: center;
+  margin-bottom: clamp(24px, 4vh, 40px);
+}
+.upload__back {
+  display: inline-block;
+  margin-bottom: 18px;
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: #9a9186;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color .3s, border-color .3s;
+}
+.upload__back:hover,
+.upload__back:focus-visible {
+  color: var(--gold);
+  border-color: var(--gold);
+  outline: none;
+}
+.upload__head h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 400;
+  letter-spacing: .3em;
+  text-indent: .3em;
+}
+.upload__meta {
+  margin: 10px 0 0;
+  font-size: 11px;
+  letter-spacing: .14em;
+  color: #a49b8e;
+}
+
+.upload__panel {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.upload__drop {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: clamp(28px, 6vh, 52px) 20px;
+  border: 1px dashed #d6c7b1;
+  border-radius: 18px;
+  background: rgba(255, 253, 248, .62);
+  cursor: pointer;
+  transition: border-color .3s, background .3s, box-shadow .3s;
+}
+.upload__drop:hover,
+.upload__drop:focus-visible,
+.upload__drop.is-over {
+  border-color: var(--gold);
+  background: var(--paper-hi, #fffdf8);
+  box-shadow: 0 18px 40px -34px rgba(64, 52, 38, .8);
+  outline: none;
+}
+.upload__drop strong {
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: .2em;
+}
+.upload__drop span {
+  font-size: 11px;
+  letter-spacing: .08em;
+  color: #a49b8e;
+}
+
+.upload__pending {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 20px;
+}
+.upload__thumb {
+  position: relative;
+  width: 104px;
+  margin: 0;
+}
+.upload__thumb img {
+  width: 104px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f3efe6;
+}
+.upload__thumb figcaption {
+  margin-top: 6px;
+  font-size: 9px;
+  letter-spacing: .04em;
+  color: #a49b8e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upload__thumb button {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper-hi, #fffdf8);
+  color: #9a9186;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color .25s, border-color .25s;
+}
+.upload__thumb button:hover {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+
+.upload__submit {
+  display: block;
+  margin: 18px auto 0;
+  padding: 9px 22px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: var(--paper-hi, #fffdf8);
+  color: var(--gold);
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: .2em;
+  text-indent: .2em;
+  cursor: pointer;
+  transition: background .3s, color .3s, opacity .3s;
+}
+.upload__submit:hover:not(:disabled) {
+  background: var(--gold);
+  color: var(--paper-hi, #fffdf8);
+}
+.upload__submit:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.upload__notice {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 253, 248, .6);
+  line-height: 2;
+}
+.upload__notice strong {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: .14em;
+}
+.upload__notice p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #7d7468;
+}
+.upload__more {
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: #8f8779;
+}
+.upload__more summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: .14em;
+  color: #9a9186;
+}
+.upload__more summary:hover,
+.upload__more summary:focus-visible {
+  color: var(--gold);
+  outline: none;
+}
+.upload__more p {
+  margin: 8px 0 0;
+}
+.upload__notice code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(178, 145, 90, .12);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: .92em;
+}
+
+.upload__message {
+  margin: 16px auto 0;
+  max-width: 880px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: .1em;
+  color: var(--gold);
+}
+
+.upload__list {
+  margin-top: clamp(34px, 6vh, 56px);
+}
+.upload__list h2 {
+  margin: 0 0 18px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: .32em;
+  text-indent: .32em;
+  color: #a49b8e;
+}
+.upload__empty {
+  font-size: 12px;
+  letter-spacing: .1em;
+  color: #a49b8e;
+}
+.upload__group {
+  margin-bottom: clamp(22px, 4vh, 34px);
+}
+.upload__group:last-child {
+  margin-bottom: 0;
+}
+.upload__group h3 {
+  margin: 0 0 12px;
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: .18em;
+  color: #9a9186;
+}
+.upload__hint {
+  margin: -4px 0 12px;
+  font-size: 11px;
+  line-height: 1.8;
+  letter-spacing: .06em;
+  color: #a49b8e;
+}
+.upload__hint code {
+  font-family: inherit;
+  color: var(--gold);
+}
+.upload__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 20px 16px;
+}
+.upload__item {
+  position: relative;
+  margin: 0;
+}
+.upload__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 6px;
+  font-size: 8px;
+  letter-spacing: .08em;
+  color: #fffdf8;
+  background: rgba(74, 56, 36, .52);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.upload__item img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f3efe6;
+  transition: transform .4s var(--ease, ease), border-color .4s;
+}
+.upload__item:hover img {
+  transform: translateY(-3px);
+  border-color: var(--gold);
+}
+.upload__item figcaption {
+  margin-top: 7px;
+  font-size: 9px;
+  letter-spacing: .04em;
+  color: #a49b8e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upload__item button {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b3a698;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: .18em;
+  cursor: pointer;
+  transition: color .25s;
+}
+.upload__item button:hover:not(:disabled) {
+  color: var(--gold);
+}
+
+@media (max-width: 640px) {
+  .upload {
+    padding-top: 26px;
+  }
+  .upload__grid {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 16px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .upload__item img {
+    transition: none;
+  }
+  .upload__item:hover img {
+    transform: none;
+  }
+}
