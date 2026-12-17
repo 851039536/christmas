@@ -33,16 +33,31 @@ export function Masthead({ headRef, day, theme, anim }: Props) {
       </h1>
       <svg
         className="masthead__orn"
-        viewBox="0 0 120 12"
+        viewBox="0 0 160 14"
         fill="none"
         aria-hidden="true"
         style={cssVars({ '--enter-delay': `${TIMELINE.intro.orn}s` })}
       >
-        <path d="M2 6H46M74 6H118" stroke="currentColor" strokeWidth=".8" opacity=".55" />
         <path
-          d="M60 1.6L61.7 5.4L65.6 6L61.7 6.6L60 10.4L58.3 6.6L54.4 6L58.3 5.4Z"
+          d="M2 7H48M112 7H158"
+          stroke="currentColor"
+          strokeWidth=".8"
+          strokeLinecap="round"
+          opacity=".5"
+        />
+        <path
+          d="M52 7q8 -4.6 16 0M108 7q-8 -4.6 -16 0"
+          stroke="currentColor"
+          strokeWidth=".8"
+          strokeLinecap="round"
+          opacity=".42"
+        />
+        <circle cx="60" cy="7" r="1.4" fill="currentColor" opacity=".5" />
+        <circle cx="100" cy="7" r="1.4" fill="currentColor" opacity=".5" />
+        <path
+          d="M80 1.4L82.3 5.1L86.4 6L82.3 6.9L80 11.2L77.7 6.9L73.6 6L77.7 5.1Z"
           fill="currentColor"
-          opacity=".85"
+          opacity=".9"
         />
       </svg>
       <p className="masthead__sub" style={cssVars({ '--enter-delay': `${TIMELINE.intro.sub}s` })}>

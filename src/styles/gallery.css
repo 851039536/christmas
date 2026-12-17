@@ -161,7 +161,8 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  /* 每季 8 幅：桌面端收成 4×2，避免 3 列时最后一行空一格 */
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: clamp(12px, 1.8vw, 20px);
   animation: galleryIn .42s var(--ease) both;
 }

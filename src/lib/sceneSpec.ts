@@ -49,7 +49,8 @@ export type SwayKind =
   | 'gull'
   | 'cloud'
   | 'twinkle'
-  | 'float';
+  | 'float'
+  | 'spin';
 
 export interface SceneDecor {
   /** 外层静态容器类名（可选） */

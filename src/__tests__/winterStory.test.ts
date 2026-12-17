@@ -5,7 +5,7 @@ import { WINTER_PHOTO_SLOTS } from '../lib/scenePhotoSlots';
 import { allocateStoryPhotos, buildWinterStory } from '../lib/winterStory';
 import type { DayInfo } from '../types';
 
-const POOL = Array.from({ length: 12 }, (_, index) => `photos/p${index + 1}.jpg`);
+const POOL = Array.from({ length: 24 }, (_, index) => `photos/p${index + 1}.jpg`);
 const CHRISTMAS = dayInfo(new Date(2026, 11, 25));
 const EVE = dayInfo(new Date(2026, 11, 24));
 const ORDINARY = dayInfo(new Date(2026, 11, 15));
@@ -15,7 +15,9 @@ const SCENE_SEQUENCE = [
   'winter-snowman',
   'winter-wreath',
   'winter-cottage',
+  'winter-hearth',
   'winter-sleigh',
+  'winter-village',
   'winter-lantern'
 ];
 const TOTAL_SLOTS = SCENE_SEQUENCE.reduce(
@@ -33,17 +35,19 @@ describe('buildWinterStory', () => {
     expect(buildWinterStory(CHRISTMAS, POOL, 1)).toEqual(buildWinterStory(CHRISTMAS, POOL, 1));
   });
 
-  it('固定 6 幕：六个冬季模板依次出场、幕标题与顺序固定', () => {
+  it('固定 8 幕：八个冬季模板依次出场、幕标题与顺序固定', () => {
     for (let date = 1; date <= 31; date++) {
       const day: DayInfo = dayInfo(new Date(2026, 11, date));
       const story = buildWinterStory(day, POOL);
-      expect(story.acts).toHaveLength(6);
+      expect(story.acts).toHaveLength(8);
       expect(story.acts.map((act) => act.id)).toEqual([
         'light',
         'company',
         'gather',
         'haven',
+        'hearth',
         'gift',
+        'village',
         'vigil'
       ]);
       expect(story.acts.map((act) => act.label)).toEqual([
@@ -51,16 +55,18 @@ describe('buildWinterStory', () => {
         '第二幕 · 相伴',
         '第三幕 · 团圆',
         '第四幕 · 归处',
-        '第五幕 · 赠礼',
-        '第六幕 · 守夜'
+        '第五幕 · 炉火',
+        '第六幕 · 赠礼',
+        '第七幕 · 灯火',
+        '第八幕 · 守夜'
       ]);
       expect(story.acts.map((act) => act.scene.id)).toEqual(SCENE_SEQUENCE);
       story.acts.forEach((act) => {
         expect(Number.isFinite(act.scene.seed)).toBe(true);
         expect(act.narration.length).toBeGreaterThan(0);
       });
-      // 六幕参数种子互不相同，场景变体不会互相复制
-      expect(new Set(story.acts.map((act) => act.scene.seed)).size).toBe(6);
+      // 八幕参数种子互不相同，场景变体不会互相复制
+      expect(new Set(story.acts.map((act) => act.scene.seed)).size).toBe(8);
     }
   });
 
@@ -78,14 +84,14 @@ describe('buildWinterStory', () => {
     const christmas = buildWinterStory(CHRISTMAS, POOL);
     const eve = buildWinterStory(EVE, POOL);
     expect(christmas.acts[0].narration).toContain('圣诞快乐');
-    expect(christmas.acts[5].narration).toBe('愿灯火可亲，愿来年胜意。');
+    expect(christmas.acts[7].narration).toBe('愿灯火可亲，愿来年胜意。');
     expect(christmas.wish).toBe(holidayOf(CHRISTMAS)?.wish);
     expect(eve.acts[0].narration).toContain('平安夜');
-    expect(eve.acts[5].narration).toBe('愿平安喜乐，长伴左右。');
+    expect(eve.acts[7].narration).toBe('愿平安喜乐，长伴左右。');
     expect(eve.wish).toBe(holidayOf(EVE)?.wish);
     // 普通冬日不套用节日开场
     const ordinary = buildWinterStory(ORDINARY, POOL);
-    expect(ordinary.acts[5].narration).not.toBe(christmas.acts[5].narration);
+    expect(ordinary.acts[7].narration).not.toBe(christmas.acts[7].narration);
   });
 
   it('每幕槽位数与冬季模板的静态槽位一致', () => {
@@ -95,7 +101,7 @@ describe('buildWinterStory', () => {
     );
     expect(story.acts.map((act) => act.maxSlots)).toEqual(expected);
     expect(story.acts.map((act) => act.photos.length)).toEqual(expected);
-    expect(TOTAL_SLOTS).toBeGreaterThan(6);
+    expect(TOTAL_SLOTS).toBeGreaterThan(8);
   });
 
   it('图池为空时所有槽位回落，不报错', () => {

@@ -12,7 +12,7 @@ const OTHER_IDS = (Object.keys(SCENE_BUILDERS) as SceneId[]).filter(
 );
 
 describe('winter photo slots', () => {
-  it('六个冬季模板各有一组静态槽位，数量为 1–3 个', () => {
+  it('八个冬季模板各有一组静态槽位，数量为 1–3 个', () => {
     expect(new Set(WINTER_IDS)).toEqual(
       new Set([
         'winter-tree',
@@ -20,7 +20,9 @@ describe('winter photo slots', () => {
         'winter-cottage',
         'winter-wreath',
         'winter-sleigh',
-        'winter-lantern'
+        'winter-lantern',
+        'winter-hearth',
+        'winter-village'
       ])
     );
     WINTER_IDS.forEach((id) => {

@@ -5,7 +5,7 @@ import { hashSeed, mulberry32, pick, shuffle } from './random';
 import { winterPhotoSlotCount } from './scenePhotoSlots';
 
 /**
- * 冬季圣诞故事：固定 6 幕（树 → 雪人 → 花环 → 小屋 → 雪橇 → 提灯），
+ * 冬季圣诞故事：固定 8 幕（树 → 雪人 → 花环 → 小屋 → 炉火 → 雪橇 → 小镇 → 提灯），
  * 每幕场景变体、旁白由日期种子决定；照片按跨幕轮转队列分配到各幕的场景槽位
  * （同一幕不重复，图池不足时余下槽位回落）。
  * 同一天 + 同一图池 + 同一轮次（wave）结果完全一致。
@@ -16,7 +16,15 @@ const SCENE_SALT = 0x57a0b1;
 const PHOTO_SALT = 0x1b873593;
 const WAVE_SALT = 0x9e3779b1;
 
-export type StoryActId = 'light' | 'company' | 'gather' | 'haven' | 'gift' | 'vigil';
+export type StoryActId =
+  | 'light'
+  | 'company'
+  | 'gather'
+  | 'haven'
+  | 'hearth'
+  | 'gift'
+  | 'village'
+  | 'vigil';
 
 export interface StoryAct {
   id: StoryActId;
@@ -66,6 +74,16 @@ const SCENE_LINES: Record<WinterSceneId, readonly string[]> = {
   'winter-lantern': [
     '提灯亮着，雪夜再长，也有一小团暖光陪着。',
     '灯在雪地里亮着，照见回家的路，也照见来年的春天。'
+  ],
+  'winter-hearth': [
+    '炉火噼啪作响，把一路的风雪都烘成了暖意。',
+    '壁炉上的相框里，住着我们最想留住的冬天。',
+    '柴火添了一把，茶香漫开，冬天就坐到了身边。'
+  ],
+  'winter-village': [
+    '远处的小镇亮起一盏盏灯，每扇窗里都等着一个归人。',
+    '雪落在屋顶上，灯火一盏一盏连成了星河。',
+    '沿着灯火往回走，总有一扇窗为你留着光。'
   ]
 };
 
@@ -81,21 +99,34 @@ const HOLIDAY_LINES: Record<string, { opening: string; closing: string }> = {
   }
 };
 
-const ACT_IDS: readonly StoryActId[] = ['light', 'company', 'gather', 'haven', 'gift', 'vigil'];
+const ACT_IDS: readonly StoryActId[] = [
+  'light',
+  'company',
+  'gather',
+  'haven',
+  'hearth',
+  'gift',
+  'village',
+  'vigil'
+];
 const ACT_LABELS: readonly string[] = [
   '第一幕 · 点亮',
   '第二幕 · 相伴',
   '第三幕 · 团圆',
   '第四幕 · 归处',
-  '第五幕 · 赠礼',
-  '第六幕 · 守夜'
+  '第五幕 · 炉火',
+  '第六幕 · 赠礼',
+  '第七幕 · 灯火',
+  '第八幕 · 守夜'
 ];
 const STORY_SCENES: readonly WinterSceneId[] = [
   'winter-tree',
   'winter-snowman',
   'winter-wreath',
   'winter-cottage',
+  'winter-hearth',
   'winter-sleigh',
+  'winter-village',
   'winter-lantern'
 ];
 
@@ -162,7 +193,7 @@ export function allocateStoryPhotos(
   return result;
 }
 
-/** 日期 + 图池 + 轮次 → 当天的 6 幕圣诞故事 */
+/** 日期 + 图池 + 轮次 → 当天的 8 幕圣诞故事 */
 export function buildWinterStory(
   day: DayInfo,
   pool: readonly string[],

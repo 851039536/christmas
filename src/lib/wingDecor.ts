@@ -35,16 +35,16 @@ export const WING_VIEW = { width: 160, height: 460 } as const;
 const SALT = 0x3c6ef372;
 const SIDE_STEP = 977;
 
-/** 每季六个装饰位，沿侧栏自上而下错落排布 */
+/** 每季八个装饰位，沿侧栏自上而下错落排布 */
 const KINDS: Record<Season, readonly WingMotifKind[]> = {
-  spring: ['blossom', 'leaf', 'blossom', 'spark', 'leaf', 'spark'],
-  summer: ['spark', 'leaf', 'spark', 'star', 'spark', 'leaf'],
-  autumn: ['leaf', 'spark', 'leaf', 'star', 'leaf', 'spark'],
-  winter: ['snow', 'spark', 'snow', 'star', 'snow', 'spark']
+  spring: ['blossom', 'leaf', 'blossom', 'spark', 'leaf', 'spark', 'blossom', 'leaf'],
+  summer: ['spark', 'leaf', 'spark', 'star', 'spark', 'leaf', 'spark', 'leaf'],
+  autumn: ['leaf', 'spark', 'leaf', 'star', 'leaf', 'spark', 'leaf', 'spark'],
+  winter: ['snow', 'spark', 'snow', 'star', 'snow', 'spark', 'snow', 'star']
 };
 
-const X_BASE = [42, 104, 46, 110, 50, 100] as const;
-const Y_BASE = [72, 128, 190, 254, 322, 392] as const;
+const X_BASE = [44, 102, 48, 108, 52, 100, 60, 96] as const;
+const Y_BASE = [58, 102, 150, 200, 250, 300, 350, 404] as const;
 
 const SIZE_BY_KIND: Record<WingMotifKind, readonly [number, number]> = {
   blossom: [20, 27],
@@ -90,10 +90,10 @@ export function buildWingMotifs(season: Season, seed: number): WingMotif[] {
         16,
         WING_VIEW.width - 16
       );
-      const y = clamp(Y_BASE[index] + (rng() - 0.5) * 18, 28, WING_VIEW.height - 28);
+      const y = clamp(Y_BASE[index] + (rng() - 0.5) * 16, 28, WING_VIEW.height - 28);
       const rotate = kind === 'leaf' ? -55 + rng() * 110 : (rng() - 0.5) * 50;
       const tone: WingTone = rng() < 0.55 ? 'gold' : 'pine';
-      const opacity = 0.32 + rng() * 0.3;
+      const opacity = 0.36 + rng() * 0.32;
 
       motifs.push({
         side,

@@ -1,6 +1,6 @@
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 
-/** 主景模板 id：每季 6 个，由 sceneSchedule 按日期轮换 */
+/** 主景模板 id：每季 8 个，由 sceneSchedule 按日期轮换 */
 export type SceneId =
   | 'winter-tree'
   | 'winter-snowman'
@@ -8,24 +8,32 @@ export type SceneId =
   | 'winter-wreath'
   | 'winter-sleigh'
   | 'winter-lantern'
+  | 'winter-hearth'
+  | 'winter-village'
   | 'spring-branch'
   | 'spring-bouquet'
   | 'spring-tree'
   | 'spring-kite'
   | 'spring-willow'
   | 'spring-mushroom'
+  | 'spring-windmill'
+  | 'spring-boat'
   | 'summer-sail'
   | 'summer-sunflower'
   | 'summer-pond'
   | 'summer-chime'
   | 'summer-beach'
   | 'summer-camp'
+  | 'summer-melon'
+  | 'summer-rainbow'
   | 'autumn-maple'
   | 'autumn-ginkgo'
   | 'autumn-harvest'
   | 'autumn-persimmon'
   | 'autumn-reeds'
-  | 'autumn-swing';
+  | 'autumn-swing'
+  | 'autumn-moon'
+  | 'autumn-bicycle';
 
 /** 当日主景：模板 id + 参数种子 */
 export interface SceneRef {
@@ -143,7 +151,7 @@ export interface SeasonTheme {
   wish: string[];
   canvas: CanvasTheme;
   particle: ParticleKind;
-  /** 主景模板候选（每季 6 个） */
+  /** 主景模板候选（每季 8 个） */
   sceneIds: readonly SceneId[];
   /** 每日背景点缀层候选，含 none 表示“安静的一天” */
   accents: AccentKind[];

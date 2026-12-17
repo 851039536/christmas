@@ -105,6 +105,8 @@ function CardView({
 
   const title = holiday?.heading?.title ?? theme.title;
   const sub = holiday?.heading?.sub ?? theme.sub;
+  /** 农历节日会在页眉多一行农历小字，宽屏下主景相应缩一档，避免压到祝词 */
+  const hasLunar = Boolean(holiday && (holiday.lunar || holiday.eve));
 
   const { canvasRef, resize, measure, reset } = useBackgroundCanvas({
     prefersReduced,
@@ -213,7 +215,7 @@ function CardView({
       <BackgroundCanvas canvasRef={canvasRef} />
       <WingDecor season={day.season} seed={day.seed} />
       <Masthead headRef={headRef} day={day} theme={theme} anim={plan.anim} />
-      <main className="stage">
+      <main className={`stage${hasLunar ? ' stage--lunar' : ''}`}>
         <SeasonScene
           key={day.key}
           svgRef={sceneRef}

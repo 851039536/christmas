@@ -1,5 +1,5 @@
 /* ==========================================================
-   冬季圣诞故事：4 幕连续演绎，照片嵌在主景槽位里
+   冬季圣诞故事：8 幕连续演绎，照片嵌在主景槽位里
    版式复用 .page--card 三行（页眉 / 主景 / 页脚），这里只排故事列
    ========================================================== */
 
@@ -52,10 +52,98 @@
 }
 
 .story__scene {
+  position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: 0;
+}
+
+/* ---- 切幕特效：主景背后的光环呼吸 + 外扩光圈 + 星屑爆发 ---- */
+.story__aura {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  z-index: 0;
+  width: min(560px, 88vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(226, 196, 122, .20) 0%,
+    rgba(226, 196, 122, .07) 36%,
+    rgba(226, 196, 122, 0) 68%
+  );
+  animation: storyAura var(--story-dur, 3s) ease-out both;
+}
+.story__aura::after {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  border: 1px solid rgba(178, 142, 90, .42);
+  opacity: 0;
+  animation: storyRing 1.5s var(--ease) .06s both;
+}
+
+.story__sparkles {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  z-index: 1;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.story__sparkles i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--spark-size, 4px);
+  height: var(--spark-size, 4px);
+  border-radius: 1px;
+  background: var(--gold);
+  box-shadow: 0 0 10px rgba(226, 196, 122, .65);
+  opacity: 0;
+  animation: sparkBurst 1.35s cubic-bezier(.16, .7, .3, 1) var(--spark-delay, 0s) both;
+}
+.story__sparkles i:nth-child(even) {
+  background: var(--pine);
+  box-shadow: 0 0 10px rgba(95, 115, 98, .45);
+}
+.story__sparkles i:nth-child(3n) {
+  border-radius: 50%;
+}
+
+@keyframes storyAura {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.62); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.07); }
+  42% { opacity: .82; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: .58; transform: translate(-50%, -50%) scale(1.04); }
+}
+@keyframes storyRing {
+  0% { opacity: .85; transform: scale(.55); }
+  60% { opacity: .32; }
+  100% { opacity: 0; transform: scale(1.32); }
+}
+@keyframes sparkBurst {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(0deg) scale(.2); }
+  18% { opacity: 1; }
+  72% { opacity: .9; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--spark-x, 0px)), calc(-50% + var(--spark-y, 0px))) rotate(180deg) scale(.85);
+  }
+}
+
+/* 3 秒一幕：把主景描线、装饰弹出与照片入场的延迟统一压缩到约 34%，
+   保证最长的一笔与最晚的装饰都能在本幕倒计时结束前画完 */
+.story__view .draw,
+.story__view .scene-decor--pop,
+.story__view .scene-decor--fade,
+.story__view .scene-decor--sun {
+  animation-delay: calc(var(--enter-delay, 0s) * .34) !important;
 }
 
 /* 统一取景：所有冬季模板共享同一条地面基线（viewBox y=428）与同一取景宽度 272，
@@ -92,6 +180,17 @@
   --art-x: -42.5px;
   --art-y: -121.1px;
   --art-s: 1.283;
+}
+/* 壁炉主体取壁炉台宽 172（x 64–236）、顶 174；小镇取建筑群宽 260（x 20–280）、顶 176 */
+.scene-wrap[data-scene="winter-hearth"] {
+  --art-x: -87.2px;
+  --art-y: -248.7px;
+  --art-s: 1.581;
+}
+.scene-wrap[data-scene="winter-village"] {
+  --art-x: -6.9px;
+  --art-y: -19.8px;
+  --art-s: 1.046;
 }
 
 .stage--story .scene__art,
@@ -182,7 +281,7 @@
   animation-delay: .16s;
 }
 @keyframes storyCopyIn {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -267,9 +366,10 @@
   height: 100%;
   border-radius: inherit;
   background: var(--gold);
-  opacity: .7;
+  opacity: .78;
+  box-shadow: 0 0 8px rgba(226, 196, 122, .7);
   transform-origin: 0 50%;
-  animation: storyProgress var(--story-dur, 10s) linear both;
+  animation: storyProgress var(--story-dur, 3s) linear both;
 }
 .story__progress-fill.is-paused {
   animation-play-state: paused;
@@ -318,15 +418,15 @@
 }
 
 @keyframes storyActIn {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
   to { opacity: 1; transform: none; }
 }
 @keyframes storyActNext {
-  from { opacity: 0; transform: translateX(14px); }
+  from { opacity: 0; transform: translateX(24px) scale(.985); }
   to { opacity: 1; transform: none; }
 }
 @keyframes storyActPrev {
-  from { opacity: 0; transform: translateX(-14px); }
+  from { opacity: 0; transform: translateX(-24px) scale(.985); }
   to { opacity: 1; transform: none; }
 }
 
@@ -341,8 +441,9 @@
 
   .story__spread {
     display: grid;
-    grid-template-columns: minmax(150px, 210px) minmax(0, 560px) minmax(170px, 250px);
-    column-gap: clamp(20px, 3vw, 48px);
+    /* 左右等宽，主景列始终居中；左栏只放图标轨道，右栏放当前幕照片 */
+    grid-template-columns: minmax(112px, 190px) minmax(0, 560px) minmax(112px, 190px);
+    column-gap: clamp(18px, 2.6vw, 40px);
     align-items: center;
     justify-content: center;
   }
@@ -353,7 +454,7 @@
     min-width: 0;
   }
   .story__rail--acts {
-    align-items: stretch;
+    align-items: center;
   }
   .story__rail--photos {
     align-items: center;
@@ -393,16 +494,47 @@
   }
 }
 
+/* 农历节日页眉多出农历小字：宽屏主景再让出一档高度（含末幕祝词） */
+@media (min-width: 1024px) {
+  .story--lunar .story__center:not(.has-wish) svg.scene {
+    height: min(calc(44vh - 20px), 520px);
+  }
+  .story--lunar .story__center.has-wish svg.scene {
+    height: min(calc(44vh - 64px), 476px);
+  }
+}
+@media (min-width: 1024px) and (min-height: 900px) {
+  .story--lunar .story__center:not(.has-wish) svg.scene {
+    height: min(calc(50vh - 20px), 580px);
+  }
+  .story--lunar .story__center.has-wish svg.scene {
+    height: min(calc(50vh - 64px), 536px);
+  }
+}
+
 .story__rail-title {
-  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
   font-size: 9px;
   letter-spacing: .3em;
   text-indent: .3em;
   color: #a49b8e;
 }
+.story__rail-title::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--gold);
+  transform: rotate(45deg);
+  opacity: .65;
+}
 
 .story__rail--photos .story__rail-title {
   margin-bottom: 4px;
+  justify-content: center;
 }
 
 .story__rail-meta {
@@ -413,44 +545,96 @@
   opacity: .85;
 }
 
-/* ---- 左栏：六幕目录 ---- */
+/* ---- 左栏：纯图标章节轨道 + 当前幕倒计时环（文字只留给读屏） ---- */
 .story__acts {
+  position: relative;
   margin: 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 5px;
+}
+/* 贯穿八个图标的点状细线 */
+.story__acts::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 20px;
+  bottom: 20px;
+  width: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    180deg,
+    rgba(178, 145, 90, 0) 0%,
+    rgba(178, 145, 90, .42) 9%,
+    rgba(178, 145, 90, .42) 91%,
+    rgba(178, 145, 90, 0) 100%
+  );
+  pointer-events: none;
 }
 
 .story__act {
+  position: relative;
   display: grid;
-  grid-template-columns: 22px 18px 1fr;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 9px 10px 9px 8px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 50%;
   background: transparent;
-  color: #9a9186;
+  color: #b3a897;
   font-family: inherit;
-  text-align: left;
   cursor: pointer;
-  transition: color .3s, background .3s, box-shadow .3s;
+  transition: color .3s, background .3s, box-shadow .3s, transform .25s var(--ease);
 }
 
-.story__act-num {
-  font-size: 10px;
-  letter-spacing: .06em;
-  font-variant-numeric: tabular-nums;
-  color: #b6ab9a;
-  transition: color .3s;
+.story__act-ring {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s;
+}
+.story__act-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+.story__act-ring-bg,
+.story__act-ring-fill {
+  fill: none;
+  stroke-width: 1.3;
+}
+.story__act-ring-bg {
+  stroke: rgba(178, 145, 90, .22);
+}
+.story__act-ring-fill {
+  stroke: var(--gold);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-dasharray: 125.66;
+  stroke-dashoffset: 125.66;
+  animation: actRing var(--story-dur, 3s) linear both;
+  filter: drop-shadow(0 0 3px rgba(226, 196, 122, .7));
+}
+.story__act-ring-fill.is-paused {
+  animation-play-state: paused;
+}
+@keyframes actRing {
+  from { stroke-dashoffset: 125.66; }
+  to { stroke-dashoffset: 0; }
 }
 
 .story__act-glyph {
-  width: 18px;
-  height: 18px;
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
   display: block;
   fill: none;
   stroke: currentColor;
@@ -458,30 +642,33 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: .85;
-}
-
-.story__act-name {
-  font-size: 13px;
-  letter-spacing: .2em;
-  white-space: nowrap;
+  transition: transform .3s var(--ease);
 }
 
 .story__act:hover {
-  color: var(--ink);
-  background: rgba(255, 253, 248, .5);
+  color: var(--gold);
+  background: rgba(255, 253, 248, .7);
+  transform: scale(1.06);
+}
+.story__act:hover .story__act-glyph {
+  opacity: 1;
 }
 .story__act:focus-visible {
   outline: none;
   color: var(--gold);
-  box-shadow: 0 0 0 2px rgba(178, 145, 90, .28);
+  box-shadow: 0 0 0 2px rgba(178, 145, 90, .32);
 }
 .story__act[aria-current="step"] {
   color: var(--gold);
-  background: rgba(255, 253, 248, .82);
-  box-shadow: inset 0 0 0 1px rgba(178, 145, 90, .28), 0 8px 20px -18px rgba(64, 52, 38, .6);
+  background: var(--paper-hi);
+  box-shadow: 0 8px 20px -14px rgba(64, 52, 38, .55), 0 0 18px -6px rgba(226, 196, 122, .55);
 }
-.story__act[aria-current="step"] .story__act-num {
-  color: var(--gold);
+.story__act[aria-current="step"] .story__act-ring {
+  opacity: 1;
+}
+.story__act[aria-current="step"] .story__act-glyph {
+  opacity: 1;
+  transform: scale(1.08);
 }
 
 /* ---- 右栏：当前幕照片拍立得（装饰性重复，宽度随视口高度缩放） ---- */
@@ -502,13 +689,30 @@
   border-radius: 3px;
   box-shadow: 0 14px 26px -22px rgba(64, 52, 38, .85);
   transform: rotate(var(--snap-tilt, 0deg));
-  animation: snapIn .6s var(--ease) both;
+  animation: snapIn .6s var(--ease) both, snapFloat 5.4s ease-in-out infinite;
+  animation-delay: 0s, .75s;
+}
+/* 卡片顶部一小段纸胶带，让拍立得叠放更像手账 */
+.story__snap::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 34px;
+  height: 11px;
+  transform: translateX(-50%) rotate(-2.5deg);
+  background: rgba(226, 214, 191, .78);
+  box-shadow: 0 1px 2px rgba(64, 52, 38, .08);
+  opacity: .85;
+}
+.story__snap:nth-child(even)::before {
+  transform: translateX(-50%) rotate(3deg);
 }
 .story__snap:nth-child(2) {
-  animation-delay: .08s;
+  animation-delay: .08s, 1.2s;
 }
 .story__snap:nth-child(3) {
-  animation-delay: .16s;
+  animation-delay: .16s, 1.65s;
 }
 /* 本幕只有一张照片时放大成单张拍立得，避免右栏显得单薄 */
 .story__snap:only-child {
@@ -564,6 +768,14 @@
     transform: rotate(var(--snap-tilt, 0deg));
   }
 }
+@keyframes snapFloat {
+  0%, 100% {
+    transform: rotate(var(--snap-tilt, 0deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(calc(var(--snap-tilt, 0deg) + 1.2deg)) translateY(-3px);
+  }
+}
 
 @media (max-width: 640px) {
   .stage--story {
@@ -592,8 +804,14 @@
   .story__view .story__label,
   .story__view .story__line,
   .story__view .story__wish,
-  .story__snap {
+  .story__snap,
+  .story__aura,
+  .story__aura::after,
+  .story__act-ring-fill {
     animation: none !important;
+  }
+  .story__sparkles {
+    display: none;
   }
   .story__arrow,
   .story__act,

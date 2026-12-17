@@ -51,10 +51,10 @@ export const PHOTO_SWAP = {
 
 /** 冬季圣诞故事：每幕停留时长、翻幕入场时长与触摸滑动阈值 */
 export const STORY = {
-  /** 每幕自动推进间隔（毫秒）；6 幕一轮约 1 分钟，减少动态效果时不自动推进 */
-  actMs: 10000,
+  /** 每幕自动推进间隔（毫秒）；8 幕一轮约 24 秒，减少动态效果时不自动推进 */
+  actMs: 3000,
   /** 幕切换的入场动画时长（毫秒），由 --story-act 传给 CSS */
-  enterMs: 600,
+  enterMs: 520,
   /** 触摸横向滑动翻幕阈值（px） */
   swipePx: 48
 } as const;
@@ -82,7 +82,9 @@ export const SEASONS: Record<Season, SeasonTheme> = {
       'spring-tree',
       'spring-kite',
       'spring-willow',
-      'spring-mushroom'
+      'spring-mushroom',
+      'spring-windmill',
+      'spring-boat'
     ],
     accents: ['bokeh', 'wind', 'none']
   },
@@ -108,7 +110,9 @@ export const SEASONS: Record<Season, SeasonTheme> = {
       'summer-pond',
       'summer-chime',
       'summer-beach',
-      'summer-camp'
+      'summer-camp',
+      'summer-melon',
+      'summer-rainbow'
     ],
     accents: ['meteors', 'bokeh', 'wind', 'none']
   },
@@ -134,7 +138,9 @@ export const SEASONS: Record<Season, SeasonTheme> = {
       'autumn-harvest',
       'autumn-persimmon',
       'autumn-reeds',
-      'autumn-swing'
+      'autumn-swing',
+      'autumn-moon',
+      'autumn-bicycle'
     ],
     accents: ['wind', 'meteors', 'none']
   },
@@ -157,9 +163,11 @@ export const SEASONS: Record<Season, SeasonTheme> = {
     sceneIds: [
       'winter-tree',
       'winter-snowman',
-      'winter-cottage',
       'winter-wreath',
+      'winter-cottage',
+      'winter-hearth',
       'winter-sleigh',
+      'winter-village',
       'winter-lantern'
     ],
     accents: ['aurora', 'bokeh', 'none']

@@ -19,6 +19,7 @@ import { Footer } from './Footer';
 import { Masthead } from './Masthead';
 import { ReplayButton } from './ReplayButton';
 import { SeasonScene } from './SeasonScene';
+import { WingDecor } from './WingDecor';
 
 interface Props {
   day: DayInfo;
@@ -32,7 +33,21 @@ interface Props {
 /** resize 防抖：量完主景再让背景地平线 / 光环对齐 */
 const RESIZE_DEBOUNCE_MS = 160;
 
-/** 桌面端左栏六幕目录的小型线稿符号（与冬季主景同一套细线语汇） */
+/** 每次切幕从主景中心炸开的星屑：位置 / 延迟 / 大小固定，由 CSS 变量驱动动画 */
+const ACT_SPARKS = [
+  { x: -116, y: -58, delay: 0.02, size: 5 },
+  { x: 108, y: -72, delay: 0.06, size: 4 },
+  { x: -126, y: 6, delay: 0.1, size: 3 },
+  { x: 124, y: -14, delay: 0.12, size: 3.5 },
+  { x: -82, y: 44, delay: 0.14, size: 3.5 },
+  { x: 96, y: 36, delay: 0.16, size: 4.5 },
+  { x: -46, y: -86, delay: 0.2, size: 4 },
+  { x: 44, y: -92, delay: 0.22, size: 3.2 },
+  { x: 60, y: 82, delay: 0.24, size: 3 },
+  { x: -54, y: 78, delay: 0.26, size: 3.6 }
+] as const;
+
+/** 桌面端左栏八幕目录的小型线稿符号（与冬季主景同一套细线语汇） */
 function ActGlyph({ index }: { index: number }) {
   let shapes: ReactNode;
   if (index === 0) {
@@ -64,8 +79,23 @@ function ActGlyph({ index }: { index: number }) {
   } else if (index === 4) {
     shapes = (
       <>
+        <path d="M3 9h18M5.5 9v11M18.5 9v11M3 20h18" />
+        <path d="M8.6 20v-5.6c0-1.8 1.4-3.2 3.4-3.2s3.4 1.4 3.4 3.2V20" />
+        <path d="M12 14.2c1.2 1.2 1.2 2.8 0 3.8-1.2-1-1.2-2.6 0-3.8Z" />
+      </>
+    );
+  } else if (index === 5) {
+    shapes = (
+      <>
         <path d="M4.2 10.2h15.6V20H4.2ZM3 6.8h18v3.4H3Z" />
         <path d="M12 6.8V20M8.4 6.8c-2.2-4 3.6-4.2 3.6.2 0-4.4 5.8-4.2 3.6-.2" />
+      </>
+    );
+  } else if (index === 6) {
+    shapes = (
+      <>
+        <path d="M3 20h18M4.5 20v-5.6L8.6 11l4.1 3.4V20M12.7 20v-7.6L16.3 9.6 20 12.4V20" />
+        <path d="M15.4 4a2.6 2.6 0 1 0 2.8 3.6" />
       </>
     );
   } else {
@@ -84,7 +114,7 @@ function ActGlyph({ index }: { index: number }) {
 }
 
 /**
- * 冬季圣诞故事页：4 幕自动播放 + 手动切换，
+ * 冬季圣诞故事页：8 幕自动播放 + 手动切换，
  * 每幕是一套冬季 SVG 主景，照片直接嵌在场景槽位里；
  * 一轮播完回到第一幕时进入下一轮（wave），换一批照片。
  */
@@ -114,6 +144,8 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
   const totalActs = plan.acts.length;
   const safeIndex = Math.min(actIndex, totalActs - 1);
   const act = plan.acts[safeIndex] ?? plan.acts[0];
+  /** 农历节日会在页眉多一行农历小字，宽屏下主景相应缩一档，保证翻幕不压页眉页脚 */
+  const hasLunar = Boolean(holiday && (holiday.lunar || holiday.eve));
   const isLast = safeIndex === totalActs - 1;
   /** 末幕的收尾祝词单独成行；宽屏据此为主景让出这一行的高度 */
   const showWish = isLast && plan.wish !== act.narration;
@@ -315,6 +347,7 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
   return (
     <>
       <BackgroundCanvas canvasRef={canvasRef} />
+      <WingDecor season="winter" seed={day.seed} variant="story" />
       <Masthead headRef={headRef} day={day} theme={theme} anim={anim} />
       <main
         className="stage stage--story"
@@ -323,7 +356,7 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
         onPointerCancel={handlePointerCancel}
       >
         <section
-          className="story"
+          className={`story${hasLunar ? ' story--lunar' : ''}`}
           aria-label="冬季圣诞故事"
           style={cssVars({
             '--story-act': `${STORY.enterMs}ms`,
@@ -331,23 +364,36 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
           })}
         >
           <div className="story__spread">
+            {/* 左栏只保留图标轨道与当前幕倒计时环，文字留给读屏（aria-label / title） */}
             <nav className="story__rail story__rail--acts" aria-label="故事章节目录">
-              <p className="story__rail-title">六幕 · 圣诞故事</p>
               <ol className="story__acts">
                 {plan.acts.map((item, index) => {
-                  const name = item.label.split(' · ')[1] ?? item.label;
+                  const active = index === safeIndex;
                   return (
                     <li key={item.id}>
                       <button
                         type="button"
                         className="story__act"
                         aria-label={item.label}
-                        aria-current={index === safeIndex ? 'step' : undefined}
+                        title={item.label}
+                        aria-current={active ? 'step' : undefined}
                         onClick={() => goToAct(index)}
                       >
-                        <span className="story__act-num">{String(index + 1).padStart(2, '0')}</span>
+                        <span className="story__act-ring" aria-hidden="true">
+                          <svg viewBox="0 0 44 44">
+                            <circle className="story__act-ring-bg" cx="22" cy="22" r="20" />
+                            {active && !prefersReduced && (
+                              <circle
+                                key={`${runId}-${wave}-${item.id}-${timerTick}`}
+                                className={`story__act-ring-fill${pageHidden ? ' is-paused' : ''}`}
+                                cx="22"
+                                cy="22"
+                                r="20"
+                              />
+                            )}
+                          </svg>
+                        </span>
                         <ActGlyph index={index} />
-                        <span className="story__act-name">{name}</span>
                       </button>
                     </li>
                   );
@@ -358,6 +404,7 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
             <div className={`story__center${showWish ? ' has-wish' : ''}`}>
               <div className="story__view" data-dir={stepDir} key={`${runId}-${wave}-${act.id}`}>
                 <div className="story__scene">
+                  <span className="story__aura" aria-hidden="true" />
                   <SeasonScene
                     svgRef={sceneRef}
                     season="winter"
@@ -365,6 +412,23 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
                     anim={anim}
                     photos={act.photos}
                   />
+                  <span
+                    className="story__sparkles"
+                    key={`${runId}-${wave}-${act.id}`}
+                    aria-hidden="true"
+                  >
+                    {ACT_SPARKS.map((spark, index) => (
+                      <i
+                        key={index}
+                        style={cssVars({
+                          '--spark-x': `${spark.x}px`,
+                          '--spark-y': `${spark.y}px`,
+                          '--spark-delay': `${spark.delay}s`,
+                          '--spark-size': `${spark.size}px`
+                        })}
+                      />
+                    ))}
+                  </span>
                 </div>
                 <div className="story__copy">
                   <p className="story__label">

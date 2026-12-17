@@ -160,6 +160,81 @@ export const WINTER_PHOTO_SLOTS: Record<WinterPhotoSceneId, readonly PhotoSlotAn
       at: 3.05,
       frame: [{ tag: 'rect', x: -17.5, y: -47, width: 35, height: 94, rx: 3, className: 'photo-ring' }]
     }
+  ],
+  'winter-hearth': [
+    {
+      cx: 150,
+      cy: 230,
+      width: 52,
+      height: 64,
+      shape: 'oval',
+      at: 3.06,
+      frame: [
+        { tag: 'ellipse', cx: 0, cy: 0, rx: 24.5, ry: 30.5, className: 'photo-ring' },
+        { tag: 'line', x1: 0, y1: -39, x2: 0, y2: -33, className: 'photo-wire' }
+      ]
+    },
+    {
+      cx: 106,
+      cy: 275,
+      width: 28,
+      height: 36,
+      shape: 'arch',
+      at: 3.18,
+      frame: [
+        { tag: 'path', d: 'M-16 18V-3Q-16 -20 0 -20Q16 -20 16 -3V18Z', className: 'photo-ring' },
+        { tag: 'line', x1: -11, y1: 19, x2: 11, y2: 19, className: 'photo-wire' }
+      ]
+    },
+    {
+      cx: 194,
+      cy: 275,
+      width: 28,
+      height: 36,
+      shape: 'arch',
+      at: 3.3,
+      frame: [
+        { tag: 'path', d: 'M-16 18V-3Q-16 -20 0 -20Q16 -20 16 -3V18Z', className: 'photo-ring' },
+        { tag: 'line', x1: -11, y1: 19, x2: 11, y2: 19, className: 'photo-wire' }
+      ]
+    }
+  ],
+  'winter-village': [
+    {
+      cx: 62,
+      cy: 380,
+      width: 36,
+      height: 36,
+      shape: 'rounded',
+      at: 3.05,
+      frame: [
+        { tag: 'rect', x: -16.5, y: -16.5, width: 33, height: 33, rx: 3, className: 'photo-ring' },
+        { tag: 'line', x1: 0, y1: -16.5, x2: 0, y2: 16.5, className: 'photo-wire' },
+        { tag: 'line', x1: -16.5, y1: 0, x2: 16.5, y2: 0, className: 'photo-wire' }
+      ]
+    },
+    {
+      cx: 150,
+      cy: 352,
+      width: 38,
+      height: 38,
+      shape: 'circle',
+      at: 3.18,
+      frame: ring(18.5)
+    },
+    {
+      cx: 222,
+      cy: 372,
+      width: 32,
+      height: 36,
+      shape: 'rounded',
+      at: 3.3,
+      frame: [
+        { tag: 'rect', x: -14.5, y: -16.5, width: 29, height: 33, rx: 3, className: 'photo-ring' },
+        { tag: 'line', x1: 0, y1: -16.5, x2: 0, y2: 16.5, className: 'photo-wire' },
+        { tag: 'line', x1: -14.5, y1: -2, x2: 14.5, y2: -2, className: 'photo-wire' }
+      ]
+    }
   ]
 };
 

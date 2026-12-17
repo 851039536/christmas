@@ -5,17 +5,29 @@ import type { Season } from '../types';
 interface Props {
   season: Season;
   seed: number;
+  /** card：春 / 夏 / 秋单页；story：冬季故事页外缘（只在超宽屏显示） */
+  variant?: 'card' | 'story';
 }
 
+/** 串联八个装饰位的细虚线小径，让两翼像一条垂下的花枝 */
+const TRAIL_LEFT =
+  'M52 32C26 72 96 110 68 160C42 206 112 244 74 300C44 344 104 380 82 432';
+const TRAIL_RIGHT =
+  'M108 32C134 72 64 110 92 160C118 206 48 244 86 300C116 344 56 380 78 432';
+
 /**
- * 春 / 夏 / 秋单页的桌面端翼角装饰：左右各一条静态线稿层，
+ * 桌面端两翼的季节线稿装饰：左右各一条静态线稿层，
  * 位于背景画布之上、主景与照片之下；<1024px 由 CSS 隐藏。
  */
-export function WingDecor({ season, seed }: Props) {
+export function WingDecor({ season, seed, variant = 'card' }: Props) {
   const motifs = useMemo(() => buildWingMotifs(season, seed), [season, seed]);
 
   return (
-    <div className="wings" data-season={season} aria-hidden="true">
+    <div
+      className={`wings${variant === 'story' ? ' wings--story' : ''}`}
+      data-season={season}
+      aria-hidden="true"
+    >
       {(['left', 'right'] as const).map((side) => (
         <svg
           key={side}
@@ -24,6 +36,7 @@ export function WingDecor({ season, seed }: Props) {
           fill="none"
           focusable="false"
         >
+          <path className="wings__trail" d={side === 'left' ? TRAIL_LEFT : TRAIL_RIGHT} />
           {motifs
             .filter((motif) => motif.side === side)
             .map((motif, index) => (

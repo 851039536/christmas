@@ -1,6 +1,7 @@
 import type { SceneBuilder, SceneDecor, SceneShape } from '../../../lib/sceneSpec';
 import {
   chance,
+  circlePath,
   ellipsePath,
   grassTuft,
   range,
@@ -816,6 +817,341 @@ export const summerCamp: SceneBuilder = (rng) => {
     shadow: { cx: 140, cy: GROUND, rx: 110, ry: 5 },
     fills: [{ d: tent, className: 'canopy-fill' }],
     lines,
+    decor
+  };
+};
+
+/* ---------------------------------------------------------- 西瓜与团扇 */
+
+function sunRays(count: number, inner: number, outer: number): SceneShape[] {
+  return Array.from({ length: count }, (_, index) => {
+    const angle = (index / count) * Math.PI * 2;
+    return {
+      tag: 'line' as const,
+      x1: Math.cos(angle) * inner,
+      y1: Math.sin(angle) * inner,
+      x2: Math.cos(angle) * outer,
+      y2: Math.sin(angle) * outer,
+      className: 'gold'
+    };
+  });
+}
+
+export const summerMelon: SceneBuilder = (rng) => {
+  const flip = chance(rng, 0.5);
+  const seedCount = int(rng, 6, 8);
+  const sunLeft = chance(rng, 0.5);
+  const cloudCount = int(rng, 1, 2);
+  const fanTilt = range(rng, -12, 14, 1);
+  const hasGull = chance(rng, 0.7);
+  const grassCount = int(rng, 2, 3);
+  const rayCount = pick(rng, [10, 12] as const);
+  const sun = {
+    x: sunLeft ? range(rng, 46, 66, 1) : range(rng, 234, 254, 1),
+    y: range(rng, 72, 92, 1)
+  };
+
+  const outer = 'M88 384Q88 304 150 304Q212 304 212 384Z';
+  const inner = 'M98 384Q98 318 150 318Q202 318 202 384Z';
+
+  const seedSlots: ReadonlyArray<readonly [number, number]> = [
+    [124, 344],
+    [150, 334],
+    [176, 344],
+    [136, 364],
+    [164, 364],
+    [150, 354],
+    [114, 358],
+    [186, 358]
+  ];
+
+  const decor: SceneDecor[] = [
+    {
+      at: 2.05,
+      mode: 'sun',
+      transform: `translate(${sun.x.toFixed(1)} ${sun.y.toFixed(1)})`,
+      shapes: [
+        { tag: 'circle', cx: 0, cy: 0, r: 20, className: 'gold' },
+        { tag: 'circle', cx: 0, cy: 0, r: 10, className: 'gold' },
+        ...sunRays(rayCount, 26, 36)
+      ]
+    },
+    ...sample(
+      rng,
+      [
+        [34, 118, 0.78],
+        [206, 62, 0.66],
+        [110, 56, 0.5],
+        [252, 168, 0.6]
+      ] as const,
+      cloudCount
+    ).map(([x, y, s], index) => ({
+      at: 2.2 + index * 0.14,
+      mode: 'fade' as const,
+      sway: 'cloud' as const,
+      shapes: [{ tag: 'path' as const, d: cloudPath(x, y, s), className: 'cloud-line' }]
+    })),
+    ...sample(rng, seedSlots, seedCount).map(([cx, cy], index) => ({
+      at: 3.05 + index * 0.05,
+      mode: 'pop' as const,
+      sway: 'twinkle' as const,
+      shapes: [{ tag: 'ellipse' as const, cx, cy, rx: 2.2, ry: 3.4, className: 'ink-dot' }]
+    })),
+    {
+      at: 3.18,
+      mode: 'pop',
+      sway: 'float',
+      transform: `translate(224 382) rotate(${fanTilt})`,
+      shapes: [
+        { tag: 'path', d: 'M0 0V-22' },
+        { tag: 'path', d: circlePath(0, -40, 19), className: 'paper-fill' },
+        { tag: 'path', d: circlePath(0, -40, 14), className: 'gold vein' },
+        {
+          tag: 'path',
+          d: 'M0 -26V-56M0 -40L-12 -50M0 -40L12 -50M0 -40L-14 -32M0 -40L14 -32',
+          className: 'gold vein'
+        },
+        { tag: 'path', d: 'M0 0q3 7 -1 12', className: 'gold' }
+      ]
+    },
+    {
+      at: 3.32,
+      mode: 'pop',
+      sway: 'float',
+      transform: 'translate(46 410)',
+      shapes: [
+        { tag: 'ellipse', cx: 0, cy: 0, rx: 23, ry: 17, className: 'canopy-fill' },
+        {
+          tag: 'path',
+          d: 'M-12 -12Q-16 0 -12 12M-4 -16Q-6 0 -4 16M4 -16Q6 0 4 16M12 -12Q16 0 12 12',
+          className: 'vein'
+        },
+        { tag: 'path', d: 'M0 -17q2 -6 6 -8', className: 'gold' }
+      ]
+    },
+    ...sample(
+      rng,
+      [
+        [24, 18, -3],
+        [38, 13, -2],
+        [266, 20, 3],
+        [282, 14, 2]
+      ] as const,
+      grassCount
+    ).map(([x, h, lean], index) => ({
+      at: 3.3 + index * 0.05,
+      mode: 'fade' as const,
+      sway: 'grass' as const,
+      shapes: [{ tag: 'path' as const, d: grassTuft(x, h, lean), className: 'grass-line' }]
+    }))
+  ];
+
+  if (hasGull) {
+    decor.push({
+      at: 3.5,
+      mode: 'pop',
+      sway: 'gull',
+      transform: 'translate(212 152)',
+      shapes: [gull(0, 0, 0.9)]
+    });
+  }
+
+  return {
+    label: '夏日桌上的西瓜与团扇',
+    flip,
+    shadow: { cx: 150, cy: 426, rx: 112, ry: 5 },
+    fills: [
+      { d: 'M58 386Q150 368 242 386Q150 404 58 386Z', className: 'paper-fill' },
+      { d: outer, className: 'canopy-fill' },
+      { d: inner, className: 'blush-fill' }
+    ],
+    lines: [
+      { d: 'M20 428H280', dur: 0.5 },
+      { d: 'M58 386Q150 368 242 386Q150 404 58 386Z', dur: 1.1 },
+      { d: 'M82 398L86 426M218 398L214 426', dur: 0.5 },
+      { d: outer, dur: 1.1 },
+      { d: inner, dur: 0.8 },
+      { d: 'M88 384H212', dur: 0.45 },
+      { d: 'M16 428Q30 420 46 426M260 426Q272 418 286 424', dur: 0.4 }
+    ],
+    decor
+  };
+};
+
+/* ---------------------------------------------------------- 雨后彩虹 */
+
+function wildflowerDecor(
+  x: number,
+  y: number,
+  scale: number,
+  at: number,
+  petals: number
+): SceneDecor {
+  const flower: SceneShape[] = [];
+  for (let i = 0; i < petals; i++) {
+    flower.push({ tag: 'path', d: petalPath((i / petals) * 360, 9, 21, 5), className: 'gold' });
+  }
+  return {
+    at,
+    mode: 'pop',
+    sway: 'blossom',
+    transform: `translate(${x} ${y}) scale(${scale})`,
+    shapes: [
+      { tag: 'path', d: 'M0 6Q-2 14 0 22' },
+      { tag: 'path', d: 'M0 14Q-8 12 -10 6Q-4 8 0 14Z', className: 'canopy-fill' },
+      { tag: 'path', d: 'M0 17Q8 15 10 9Q4 11 0 17Z', className: 'canopy-fill' },
+      ...flower,
+      { tag: 'circle', cx: 0, cy: 0, r: 4.6, className: 'gold gold-fill' }
+    ]
+  };
+}
+
+export const summerRainbow: SceneBuilder = (rng) => {
+  const flip = chance(rng, 0.5);
+  const sunLeft = chance(rng, 0.5);
+  const cloudCount = int(rng, 1, 2);
+  const flowerCount = int(rng, 3, 4);
+  const gulCount = int(rng, 1, 2);
+  const grassCount = int(rng, 2, 3);
+  const rayCount = pick(rng, [10, 12] as const);
+  const pivotY = 362;
+  const sun = {
+    x: sunLeft ? range(rng, 48, 66, 1) : range(rng, 234, 252, 1),
+    y: range(rng, 72, 92, 1)
+  };
+  const bands: ReadonlyArray<{ r: number; cls: string }> = [
+    { r: 104, cls: 'rainbow-rose' },
+    { r: 90, cls: 'rainbow-amber' },
+    { r: 76, cls: 'rainbow-sage' },
+    { r: 62, cls: 'rainbow-sky' }
+  ];
+  const puddle = 'M86 421Q150 405 214 421Q150 431 86 421Z';
+
+  const decor: SceneDecor[] = [
+    {
+      at: 2.05,
+      mode: 'sun',
+      transform: `translate(${sun.x.toFixed(1)} ${sun.y.toFixed(1)})`,
+      shapes: [
+        { tag: 'circle', cx: 0, cy: 0, r: 18, className: 'gold' },
+        { tag: 'circle', cx: 0, cy: 0, r: 9, className: 'gold' },
+        ...sunRays(rayCount, 25, 34)
+      ]
+    },
+    {
+      at: 2.35,
+      mode: 'fade',
+      sway: 'cloud',
+      transform: 'translate(2 368) scale(1.06)',
+      shapes: [{ tag: 'path', d: cloudPath(0, 0, 1), className: 'cloud-line' }]
+    },
+    {
+      at: 2.45,
+      mode: 'fade',
+      sway: 'cloud',
+      transform: 'translate(194 366) scale(0.95)',
+      shapes: [{ tag: 'path', d: cloudPath(0, 0, 1), className: 'cloud-line' }]
+    },
+    ...sample(
+      rng,
+      [
+        [32, 112, 0.85],
+        [176, 54, 0.66],
+        [104, 42, 0.5],
+        [248, 150, 0.7]
+      ] as const,
+      cloudCount
+    ).map(([x, y, s], index) => ({
+      at: 2.5 + index * 0.14,
+      mode: 'fade' as const,
+      sway: 'cloud' as const,
+      shapes: [{ tag: 'path' as const, d: cloudPath(x, y, s), className: 'cloud-line' }]
+    })),
+    ...sample(
+      rng,
+      [
+        [76, 156],
+        [214, 108],
+        [126, 98]
+      ] as const,
+      gulCount
+    ).map(([x, y], index) => ({
+      at: 2.7 + index * 0.12,
+      mode: 'pop' as const,
+      sway: 'gull' as const,
+      transform: `translate(${x} ${y})`,
+      shapes: [gull(0, 0, 0.9)]
+    })),
+    {
+      at: 3.15,
+      mode: 'fade',
+      sway: 'float',
+      shapes: [
+        {
+          tag: 'path',
+          d: 'M124 418Q150 410 176 418M138 422Q150 418 162 422',
+          className: 'gold vein'
+        }
+      ]
+    },
+    ...sample(
+      rng,
+      [
+        [32, 406, 0.8],
+        [54, 408, 0.92],
+        [74, 407, 0.7],
+        [228, 407, 0.74],
+        [248, 406, 0.9],
+        [268, 408, 0.78]
+      ] as const,
+      flowerCount
+    ).map(([x, y, s], index) => wildflowerDecor(x, y, s, 3.3 + index * 0.08, 6)),
+    ...sample(
+      rng,
+      [
+        [18, 18, -3],
+        [34, 13, -2],
+        [268, 18, 3],
+        [284, 14, 2]
+      ] as const,
+      grassCount
+    ).map(([x, h, lean], index) => ({
+      at: 3.2 + index * 0.05,
+      mode: 'fade' as const,
+      sway: 'grass' as const,
+      shapes: [{ tag: 'path' as const, d: grassTuft(x, h, lean), className: 'grass-line' }]
+    })),
+    ...sample(
+      rng,
+      [
+        [116, 400],
+        [190, 382],
+        [64, 214]
+      ] as const,
+      2
+    ).map(([x, y], index) => ({
+      at: 3.5 + index * 0.1,
+      mode: 'pop' as const,
+      sway: 'twinkle' as const,
+      transform: `translate(${x} ${y})`,
+      shapes: [{ tag: 'path' as const, d: sparklePath(0, 0, range(rng, 3.4, 5)), className: 'gold' }]
+    }))
+  ];
+
+  return {
+    label: '雨后挂着彩虹的水洼与小花',
+    flip,
+    shadow: { cx: 150, cy: GROUND, rx: 118, ry: 5 },
+    fills: [{ d: puddle, className: 'stream-fill' }],
+    lines: [
+      ...bands.map((band) => ({
+        d: `M${150 - band.r} ${pivotY}A${band.r} ${band.r} 0 0 1 ${150 + band.r} ${pivotY}`,
+        dur: 1.3,
+        className: band.cls
+      })),
+      { d: 'M12 428Q58 414 112 420Q160 426 208 418Q250 412 290 424', dur: 1.1 },
+      { d: puddle, dur: 0.9 }
+    ],
     decor
   };
 };

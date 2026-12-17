@@ -23,10 +23,10 @@ const GUIDE_ITEMS: ReadonlyArray<{
     title: '冬季圣诞故事',
     tag: '#/ 与 #/day/…',
     points: [
-      '六幕依次演绎：点亮、相伴、团圆、归处、赠礼、守夜，每天六个冬季模板全部出场。',
-      '每幕约 10 秒自动推进，圆点下方的细线是当前幕进度；可点箭头、圆点，或用键盘 ← / →、触摸左右滑动。',
-      '末幕按钮变成「再看一遍」，会把一轮六幕播完并换一批照片；右下角「重播」从第一幕重新开始。',
-      '照片直接嵌在圣诞树、雪人、小屋、花环、雪橇与提灯里，没有照片时回落为手绘装饰。'
+      '八幕依次演绎：点亮、相伴、团圆、归处、炉火、赠礼、灯火、守夜，每天八个冬季模板全部出场。',
+      '每幕约 3 秒自动推进，一轮约 24 秒；圆点下方的细线与桌面左栏当前图标外圈同步显示倒计时，可点箭头、圆点、左栏图标，或用键盘 ← / →、触摸左右滑动。',
+      '末幕按钮变成「再看一遍」，会把一轮八幕播完并换一批照片；右下角「重播」从第一幕重新开始。',
+      '照片直接嵌在圣诞树、雪人、花环、小屋、壁炉、雪橇、小镇与提灯里，没有照片时回落为手绘装饰。'
     ]
   },
   {
@@ -66,12 +66,12 @@ const SHORTCUTS: ReadonlyArray<{ keys: string[]; label: string; desc: string }> 
 ];
 
 const PAGE_MAP: ReadonlyArray<{ href: string; name: string; desc: string }> = [
-  { href: '#/', name: '今日贺卡', desc: '春 / 夏 / 秋单页，冬季六幕圣诞故事' },
+  { href: '#/', name: '今日贺卡', desc: '春 / 夏 / 秋单页，冬季八幕圣诞故事' },
   { href: '#/wish', name: '祝福卡', desc: '挑主景、配图，写一句祝福并复制分享' },
   { href: '#/days', name: '月历', desc: '按月看每天是否有照片与节日' },
   { href: '#/timeline', name: '时光轴', desc: '全部照片按年月铺开并支持灯箱' },
   { href: '#/year', name: '年度概览', desc: '十二个月热度卡与季节分布' },
-  { href: '#/scenes', name: '四季图鉴', desc: '每季六幅手绘主景，点卡片换构体重播' },
+  { href: '#/scenes', name: '四季图鉴', desc: '每季八幅手绘主景，点卡片换构体重播' },
   { href: '#/upload', name: '整理相册', desc: '开发模式下直接上传、删除照片' },
   { href: '#/about', name: '关于与玩法', desc: '你正在看的这一页' }
 ];
@@ -154,7 +154,7 @@ export function AboutPage({ active, pageRef }: Props) {
           </div>
           <div className="about__stat">
             <dt>冬季故事</dt>
-            <dd>6 幕</dd>
+            <dd>{SEASONS.winter.sceneIds.length} 幕</dd>
           </div>
           <div className="about__stat">
             <dt>页面入口</dt>
@@ -196,7 +196,7 @@ export function AboutPage({ active, pageRef }: Props) {
         </div>
         <p className="about__note">
           公历节日（元旦、情人节、万圣夜、平安夜、圣诞、跨年）与农历节日（春节、元宵、端午、七夕、中秋等）
-          会点亮页眉徽标、祝词与背景点缀；冬季六幕里平安夜与圣诞日还有专属的开场与收尾旁白。
+          会点亮页眉徽标、祝词与背景点缀；冬季八幕里平安夜与圣诞日还有专属的开场与收尾旁白。
         </p>
       </section>
 

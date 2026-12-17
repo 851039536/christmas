@@ -29,6 +29,15 @@
   right: clamp(10px, 2.4vw, 46px);
 }
 
+.wings__trail {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: .9;
+  stroke-linecap: round;
+  stroke-dasharray: .5 7.5;
+  opacity: .42;
+}
+
 .wing-motif {
   fill: none;
   stroke: currentColor;
@@ -51,6 +60,21 @@
   stroke: none;
 }
 
+.wing-motif--spark,
+.wing-motif--star {
+  animation: wingTwinkle 4.6s ease-in-out infinite;
+}
+.wings__side .wing-motif:nth-child(3n) {
+  animation-delay: -1.5s;
+}
+.wings__side .wing-motif:nth-child(3n + 1) {
+  animation-delay: -2.8s;
+}
+@keyframes wingTwinkle {
+  0%, 100% { opacity: .38; }
+  50% { opacity: .95; }
+}
+
 .wing-motif--blossom {
   fill: var(--paper-hi);
 }
@@ -59,5 +83,32 @@
 @media (min-width: 1024px) {
   .wings {
     display: block;
+  }
+  /* 冬季故事页的三栏已经占满中部，外缘线稿只在超宽屏出现 */
+  .wings.wings--story {
+    display: none;
+  }
+}
+
+@media (min-width: 1700px) {
+  .wings.wings--story {
+    display: block;
+  }
+  .wings--story .wings__side {
+    width: clamp(104px, 8vw, 164px);
+    opacity: .82;
+  }
+  .wings--story .wings__side--left {
+    left: clamp(12px, 2vw, 38px);
+  }
+  .wings--story .wings__side--right {
+    right: clamp(12px, 2vw, 38px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wing-motif--spark,
+  .wing-motif--star {
+    animation: none !important;
   }
 }

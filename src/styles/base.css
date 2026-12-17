@@ -42,6 +42,14 @@ body::after{                       /* 纸纹 */
   position:relative;z-index:3;text-align:center;
   padding:calc(clamp(22px,4.6vh,52px) + env(safe-area-inset-top,0px)) 16px 0;
 }
+/* 页眉两侧的纸面暖光：让大屏标题区不再是一整片平纸 */
+.masthead::before,.masthead::after{
+  content:"";position:absolute;top:-34px;z-index:-1;pointer-events:none;
+  width:clamp(170px,20vw,280px);height:150px;
+  background:radial-gradient(closest-side,rgba(178,145,90,.11),rgba(178,145,90,0) 72%);
+}
+.masthead::before{left:max(3vw,12px);}
+.masthead::after{right:max(3vw,12px);}
 .masthead h1{
   margin:0;
   font-size:clamp(19px,2.6vw,33px);
@@ -53,8 +61,8 @@ body::after{                       /* 纸纹 */
 body.live .masthead h1 span{animation:letterUp .75s var(--ease) var(--enter-delay) both;}
 
 .masthead__orn{
-  display:block;margin:clamp(9px,1.6vh,16px) auto;
-  width:clamp(70px,9vw,120px);height:10px;color:var(--gold);
+  display:block;margin:clamp(8px,1.6vh,16px) auto;
+  width:clamp(88px,10vw,144px);height:12px;color:var(--gold);
   opacity:0;
 }
 body.live .masthead__orn{animation:fadeIn .8s ease var(--enter-delay) both;}
@@ -179,6 +187,7 @@ body.live .replay{animation:replayIn .9s ease 1.2s both;pointer-events:auto;}
 
 /* 640 与 layout.ts / usePhotoLayouts.ts 的 MOBILE_BP 保持一致 */
 @media (max-width:640px){
+  .masthead::before,.masthead::after{display:none;}
   .masthead h1{letter-spacing:.2em;text-indent:.2em;}
   .foot{padding:0 44px calc(clamp(46px,6vh,60px) + env(safe-area-inset-bottom,0px));}
   .replay{padding:7px 13px;font-size:9.5px;}

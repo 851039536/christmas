@@ -11,8 +11,8 @@ describe('buildWingMotifs', () => {
       const motifs = buildWingMotifs(season, 20260401);
       const left = motifs.filter((motif) => motif.side === 'left');
       const right = motifs.filter((motif) => motif.side === 'right');
-      expect(left.length).toBeGreaterThanOrEqual(5);
-      expect(right.length).toBeGreaterThanOrEqual(5);
+      expect(left.length).toBeGreaterThanOrEqual(8);
+      expect(right.length).toBeGreaterThanOrEqual(8);
       motifs.forEach((motif) => {
         expect(motif.x).toBeGreaterThanOrEqual(0);
         expect(motif.x).toBeLessThanOrEqual(WING_VIEW.width);

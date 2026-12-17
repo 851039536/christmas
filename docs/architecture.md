@@ -8,7 +8,7 @@
 - 同一天内容固定，次日自动变化；
 - 单页同时展示标题、主景、1–3 张照片与祝词，不做分幕切换，也没有自动推进；
 - 主景从一棵圣诞树扩展成春 / 夏 / 秋 / 冬四套手绘线稿；
-- 冬季（12–2 月）改为 6 幕圣诞故事：`WinterStoryPage` 自动 / 手动翻幕并显示幕进度，照片直接嵌进主景的照片槽位；春 / 夏 / 秋保持单页与浮动相框；
+- 冬季（12–2 月）改为 8 幕圣诞故事：`WinterStoryPage` 自动 / 手动翻幕并显示幕进度，照片直接嵌进主景的照片槽位；春 / 夏 / 秋保持单页与浮动相框；每季 8 个主景模板（共 32 幅），春 / 夏 / 秋桌面宽屏另有翼角线稿，冬季桌面宽屏为三栏画页；
 - 新增 `#/timeline` 时光轴（全部照片按年月铺开、季节筛选、滚动显现与灯箱）、`#/year[/YYYY]` 年度概览（十二月热度卡、季节分布条与年度统计）与 `#/scenes[/season]` 四季图鉴（季节标签切换、场景卡片换构体重播）；
 - 新增 `#/wish` 祝福卡制作页（季节 / 主景 / 配图 / 文案实时预览、随机搭配、复制分享与本地草稿）与 `#/about` 关于与玩法页；
 - 照片通过开发模式的上传页写入 `public/photos/`，构建时自动生成清单，静态部署后只读。
@@ -136,7 +136,7 @@ DayPlan ──► CardPage / usePhotoLayouts / SeasonScene / Photos / Canvas
 | `hooks/useReducedMotion.ts` | 跟随系统「减少动态效果」设置 |
 | `hooks/useBackgroundCanvas.ts` | 季节粒子、星空、地平线、星环、DPR、背景配方落地 |
 | `components/CardPage.tsx` | 单页组装，可固定某一天；冬季分流到 `WinterStoryPage`，其余季节保留页内照片轮换 |
-| `components/WinterStoryPage.tsx` | 冬季 6 幕故事：自动推进、进度条、上一幕 / 下一幕、圆点、键盘、滑动、重播与背景重测 |
+| `components/WinterStoryPage.tsx` | 冬季 8 幕故事：自动推进、进度条、上一幕 / 下一幕、圆点、桌面三栏（幕目录 / 主景 / 照片拍立得）、键盘、滑动、重播与背景重测 |
 | `components/TimelinePage.tsx` | `#/timeline` 时光轴：季节筛选、滚动显现与灯箱状态管理 |
 | `components/PhotoLightbox.tsx` | 灯箱：键盘 / 滑动翻页、焦点循环、滚动锁定与关闭后焦点还原 |
 | `components/YearPage.tsx` | `#/year[/YYYY]` 年度概览：统计卡、季节分布条、十二月热度卡与年份导航 |
@@ -147,8 +147,8 @@ DayPlan ──► CardPage / usePhotoLayouts / SeasonScene / Photos / Canvas
 | `components/ScenePhoto.tsx` | 场景照片槽位：SVG `<image>` + `clipPath`、交叉淡入、缺图回落 |
 | `components/SceneShapeView.tsx` | 场景图元（含 `rect`）统一渲染，供装饰与槽位回落 / 框饰共用 |
 | `components/EmptyDay.tsx` | 固定单日无实拍时的空状态，卡片单页与故事页共用 |
-| `lib/winterStory.ts` | 6 幕序列、旁白、节日开场 / 收尾与 `allocateStoryPhotos` |
-| `lib/scenePhotoSlots.ts` | 冬季 6 个模板的静态照片槽位表（几何、形状、框饰、时刻、摆动） |
+| `lib/winterStory.ts` | 8 幕序列、旁白、节日开场 / 收尾与 `allocateStoryPhotos` |
+| `lib/scenePhotoSlots.ts` | 冬季 8 个模板的静态照片槽位表（几何、形状、框饰、时刻、摆动） |
 | `lib/timeline.ts` | 时光轴按月分组、季节筛选、摊平与计数（纯函数） |
 | `lib/year.ts` | 年度统计：十二个月照片数 / 节日 / 最活跃月份与季节分布（纯函数） |
 | `lib/wishCard.ts` | 祝福卡：默认 / 轮换文案、字数上限、场景种子、配图倾角、复制文本与随机搭配（纯函数） |
@@ -291,10 +291,10 @@ data-reveal / data-caption / data-shadow
 
 `lib/winterStory.ts` 的 `buildWinterStory(day, pool, wave)` 是纯函数：
 
-- 幕序列固定 6 幕：`winter-tree`（点亮）→ `winter-snowman`（相伴）→ `winter-wreath`（团圆）→ `winter-cottage`（归处）→ `winter-sleigh`（赠礼）→ `winter-lantern`（守夜）；每天六个冬季模板全部出场，每幕场景参数种子由 `day.seed` 与独立盐值 + 幕序号派生，场景变体与旁白按日期变化。
+- 幕序列固定 8 幕：`winter-tree`（点亮）→ `winter-snowman`（相伴）→ `winter-wreath`（团圆）→ `winter-cottage`（归处）→ `winter-hearth`（炉火）→ `winter-sleigh`（赠礼）→ `winter-village`（灯火）→ `winter-lantern`（守夜）；每天八个冬季模板全部出场，每幕场景参数种子由 `day.seed` 与独立盐值 + 幕序号派生，场景变体与旁白按日期变化。
 - 旁白每幕 2–3 条候选按种子挑；平安夜 / 圣诞日由 `HOLIDAY_LINES` 覆盖开场与收尾，祝词沿用 `holidayOf(day)?.wish ?? pick(winter.wish)`（与 `buildDayPlan` 同一条随机流）。
 - `allocateStoryPhotos(pool, slotCounts, rng, wave)` 做跨幕轮转：图池洗牌成队列依次取用，第一轮每幕至少 1 张，之后逐轮补满其余槽位；同一幕不重复；本幕已用遍图池不同照片时余下槽位留 `null` 走回落；队列耗尽重洗。`wave` 让新一轮从不同照片开始（首轮队列按 `wave % pool.length` 轮转）。六个模板槽位合计 11 个（树 3 + 雪人 1 + 花环 1 + 小屋 3 + 雪橇 2 + 提灯 1）。
-- `wave` 在每个 6 幕循环回到第一幕时 +1（自动推进、末幕「再看一遍」、键盘 / 滑动翻过末幕都会进入下一轮），`plan` 重新计算并由 `ScenePhoto` 淡入新照片。
+- `wave` 在每个 8 幕循环回到第一幕时 +1（自动推进、末幕「再看一遍」、键盘 / 滑动翻过末幕都会进入下一轮），`plan` 重新计算并由 `ScenePhoto` 淡入新照片。
 
 ### 场景照片槽位
 
@@ -308,12 +308,12 @@ data-reveal / data-caption / data-shadow
 
 ### 故事页交互
 
-- 自动推进：`STORY.actMs`（默认 10s，6 幕一轮约 1 分钟）由 `setTimeout` 驱动；换幕、重播、手动翻页都会通过 effect 清理并重排计时。`visibilitychange` 把 `pageHidden / timerTick` 写入状态：隐藏时清除计时并暂停进度条，回到前台后 `timerTick + 1` 重排计时，进度条 `key` 含 `timerTick` 随之从头开始。圆点下方的 `.story__progress-fill` 用 `storyProgress` 在 `--story-dur` 内从 0 走到 1，手动翻幕 / 重播时随幕 `key` 重置；减少动效时隐藏进度条。
+- 自动推进：`STORY.actMs`（默认 3 秒，8 幕一轮约 24 秒）由 `setTimeout` 驱动；换幕、重播、手动翻页都会通过 effect 清理并重排计时。`visibilitychange` 把 `pageHidden / timerTick` 写入状态：隐藏时清除计时并暂停进度条，回到前台后 `timerTick + 1` 重排计时，进度条与左栏图标倒计时环的 `key` 含 `timerTick` 随之从头开始。圆点下方的 `.story__progress-fill` 用 `storyProgress` 在 `--story-dur` 内从 0 走到 1，左栏 `.story__act-ring-fill` 用 `actRing` 同长同步，手动翻幕 / 重播时随幕 `key` 重置；为在 3 秒内完成入场，`story.css` 用 `animation-delay: calc(var(--enter-delay) * .34)` 压缩了 `.story__view` 内描线、装饰弹出与照片槽位的延迟。减少动效时隐藏进度条与光环 / 星屑。
 - 手动切换：上一幕（首幕禁用）/ 下一幕（末幕为「再看一遍」）、圆点（`aria-current="step"`）、窗口级键盘 ←/→（仅 `active` 时监听）、触摸 / 触控笔横向滑动（`STORY.swipePx`，鼠标拖动不触发）。幕标题通过 `.sr-only` 的 `aria-live` region 播报。
 - 重播：`runId + 1`、`actIndex = 0`、`wave = 0`，调用 `useBackgroundCanvas` 的 `reset()`；`.story__view` 的 `key` 含 `runId / wave / act.id`，重挂后重新播放描线与装饰入场。`useBodyLive(runId)` 负责重置 `body.live / scene-on`。
 - 背景：Canvas 只建一次、飘雪跨幕持续；`sceneRef` 指向当前幕 SVG，每幕挂载后 effect、1.3s 后（等顶星 pop 入场）与字体就绪 / resize 时调用 `measure()`：地平线对齐当前幕的 `ground-ref`，顶星光环对准 `.star` 的实际位置，没有顶星的幕为 `null`。星环半径在 `frame()` 里叠加 `sin(elapsed * 1.4)` 的 4% 呼吸（`prefersReduced` 时固定）；`haloShift` 仍用于日期间的半径微调。
 - 持续动效：`SwayKind` 新增 `float`，树礼物、雪橇礼盒与雪橇照片槽位在 `pop` 入场后以 `gentleFloat` 上下轻浮；无照片时槽位回落里的 `.photo-glow`（窗口 / 提灯火光）用 `glowPulse` 呼吸；两者都随 `--day-ambient` 调整节奏，并在 `prefers-reduced-motion` 下关闭。
-- 构图取景：`SceneRenderer` 把全部可见图元包进 `<g class="scene__art">`，`.ground-ref` 留在外层不参与变换；`SeasonScene` 在 `.scene-wrap` 上输出 `data-scene`，`styles/story.css` 为六个冬季模板各写一组 `--art-x / --art-y / --art-s`，把 `.scene__art` 统一映射到「地面基线固定在 viewBox y=428、主体宽度 272、顶部不超过 y=8」的取景框：六个模板共享同一条地面线和同宽主体，高场景向上生长、矮场景贴地，翻幕时地平线与地面不跳动。系数由各模板主体包围盒推算，改动场景构图或槽位后需同步。
+- 构图取景：`SceneRenderer` 把全部可见图元包进 `<g class="scene__art">`，`.ground-ref` 留在外层不参与变换；`SeasonScene` 在 `.scene-wrap` 上输出 `data-scene`，`styles/story.css` 为八个冬季模板各写一组 `--art-x / --art-y / --art-s`，把 `.scene__art` 统一映射到「地面基线固定在 viewBox y=428、主体宽度 272、顶部不超过 y=8」的取景框：八个模板共享同一条地面线和同宽主体，高场景向上生长、矮场景贴地，翻幕时地平线与地面不跳动。系数由各模板主体包围盒推算，改动场景构图或槽位后需同步。
 - 文案与控件细节：幕标题两侧渐隐金线并做字距视觉居中（文本节点用负 `margin-right` 抵消末尾字距），旁白与收尾祝词错峰淡入（`storyCopyIn`），主景描线仍按 `DrawPath` 时间轴进行；上一幕 / 下一幕与末幕「再看一遍」使用 SVG 图标，焦点态带金色描边与外圈阴影。
 - 翻幕方向：`stepDir`（`next / prev / none`）写在 `.story__view` 的 `data-dir` 上，对应 `storyActNext / storyActPrev` 两个左右轻移关键帧；自动推进、手动按钮、圆点（按目标与当前序号比较）、键盘与滑动都会先设置方向，重播时归零回到默认 `storyActIn`。
 - 到达态：`styles/transition.css` 的到达态“直接终态”规则限定在 `.stage:not(.stage--story)`，因此从日历 / 其它页面经纸幕进入冬季故事后，每一幕（含手动切换后的新幕）仍会完整播放描线、装饰 pop 与文案淡入；页眉、祝词与重播按钮仍沿用到达态的轻量处理。
@@ -339,7 +339,7 @@ data-reveal / data-caption / data-shadow
 ### 四季图鉴 `#/scenes[/季节]`
 
 - `#/scenes` 跟随今天季节；`#/scenes/spring|summer|autumn|winter` 指定季节，非法参数回落到主页。`App` 对 `scenes → scenes` 做原地换页（不建纸幕），`themeForRoute` 用该季节的示例月份生成纸面配方，切标签时页面纸色与 `--gold / --pine` 等变量跟着切换。
-- `GalleryPage` 每个季节固定 6 个模板；卡片是独立的 `GalleryCard`，用固定 `GALLERY_ANIM` 构建 `SeasonScene`，所以进入页面、切换季节（`ul` 的 `key` 含季节与 `runId`）都会重放描线与装饰入场。`useBodyLive(runId)` 负责「重播全部描线」时的类重置与回流。
+- `GalleryPage` 每个季节固定 8 个模板（桌面端 4×2 卡片网格）；卡片是独立的 `GalleryCard`，用固定 `GALLERY_ANIM` 构建 `SeasonScene`，所以进入页面、切换季节（`ul` 的 `key` 含季节与 `runId`）都会重放描线与装饰入场。`useBodyLive(runId)` 负责「重播全部描线」时的类重置与回流。
 - 点击单张卡片：`bumps[id] + 1` → 卡片 `key` 变化而重挂，种子按 `SEASON_SALT ^ 卡序号 ^ bump` 重新派生，换一个构图并重播；其余卡片不动。冬季卡片用 `galleryPhotos(id, seed)` 从 `STATIC_PHOTOS` 按槽位数取连续照片，直接展示照片嵌入场景的效果；图池为空时返回 `null` 走回落。
 - 卡片复用故事模式的冬季取景系数（`.gallery__frame .scene__art` 共享 `.scene-wrap[data-scene]` 的 `--art-*` 变量），但外框 `overflow: hidden` 把雪橇缰绳等越界笔触裁在圆角画框内。
 - 两个新页面都只做客户端状态与 hash 路由，不新增依赖；减少动效下关闭显现、悬停、切换与灯箱动画。
@@ -471,5 +471,5 @@ data-reveal / data-caption / data-shadow
 - 不做后端 / 数据库：照片存项目目录，开发模式写盘，部署后只读。
 - 不用 CSS Modules / Tailwind：现有 CSS 文件与 `body` 状态类、季节变量强耦合，改造成本高、收益低。
 - 不引入动画库：描线、弹入、漂浮已由 CSS 完成，GSAP 只在需要复杂时间轴编排或滚动驱动时才值得引入。
-- 不做 365 套独立场景：每日差异来自组合式随机与背景配方，而不是逐日手写；冬季故事也只写 6 幕的固定叙事骨架，由种子换场景变体与旁白，不按天写剧本。
+- 不做 365 套独立场景：每日差异来自组合式随机与背景配方，而不是逐日手写；冬季故事也只写 8 幕的固定叙事骨架，由种子换场景变体与旁白，不按天写剧本。
 - 不承诺 HEIC：浏览器无法直接显示，且需要额外转码；HEIC 照片请先转成 JPEG 再放入图池。

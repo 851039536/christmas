@@ -20,11 +20,11 @@ function eachDay(from: Date, to: Date, visit: (day: ReturnType<typeof dayInfo>) 
 }
 
 describe('sceneSchedule', () => {
-  it('每季配置 6 个模板且与注册表一一对应', () => {
-    expect(SCENE_IDS).toHaveLength(24);
+  it('每季配置 8 个模板且与注册表一一对应', () => {
+    expect(SCENE_IDS).toHaveLength(32);
     SEASONS_LIST.forEach((season) => {
       const ids = SEASONS[season].sceneIds;
-      expect(ids).toHaveLength(6);
+      expect(ids).toHaveLength(8);
       ids.forEach((id) => expect(SCENE_IDS).toContain(id));
     });
   });
@@ -50,7 +50,7 @@ describe('sceneSchedule', () => {
     });
   });
 
-  it('每个 6 天小组内 6 个模板各出现一次', () => {
+  it('每个 8 天小组内 8 个模板各出现一次', () => {
     const starts: Array<[number, number]> = [
       [2027, 2],
       [2027, 5],
@@ -58,10 +58,10 @@ describe('sceneSchedule', () => {
       [2027, 11]
     ];
     starts.forEach(([year, month]) => {
-      const ids = Array.from({ length: 6 }, (_, offset) =>
+      const ids = Array.from({ length: 8 }, (_, offset) =>
         sceneForDay(dayInfo(new Date(year, month, 1 + offset))).id
       );
-      expect(new Set(ids).size).toBe(6);
+      expect(new Set(ids).size).toBe(8);
     });
   });
 
@@ -111,10 +111,10 @@ describe('scene builders', () => {
     });
   });
 
-  it('每季六个模板的无障碍描述互不相同', () => {
+  it('每季八个模板的无障碍描述互不相同', () => {
     SEASONS_LIST.forEach((season) => {
       const labels = SEASONS[season].sceneIds.map((id) => SCENE_BUILDERS[id](mulberry32(1)).label);
-      expect(new Set(labels).size).toBe(6);
+      expect(new Set(labels).size).toBe(8);
     });
   });
 });

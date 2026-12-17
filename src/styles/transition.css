@@ -63,12 +63,48 @@
   }
 }
 
-/* 纸幕：覆盖时升到不透明，换页完成后揭开 */
+/* 纸幕：覆盖时升到不透明，换页完成后揭开；正中一枚极淡的菱形与细线作为交接纹饰 */
 .page-veil {
   position: fixed;
   inset: 0;
   z-index: 8;
   pointer-events: auto;
+}
+.page-veil::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(180px, 40vw);
+  height: 1px;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: .42;
+  animation: veilLine var(--veil-cover, .15s) var(--ease) both;
+}
+.page-veil::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  transform: rotate(45deg);
+  background: var(--gold);
+  opacity: .82;
+  box-shadow: 0 0 0 4px var(--paper-hi), 0 0 18px rgba(178, 145, 90, .35);
+  animation: veilMark var(--veil-cover, .15s) var(--ease) both;
+}
+@keyframes veilLine {
+  from { opacity: 0; transform: translate(-50%, -50%) scaleX(.2); }
+  70% { opacity: .5; transform: translate(-50%, -50%) scaleX(1.08); }
+  to { opacity: .42; transform: translate(-50%, -50%) scaleX(1); }
+}
+@keyframes veilMark {
+  from { opacity: 0; transform: rotate(45deg) scale(.2); }
+  65% { opacity: .92; transform: rotate(45deg) scale(1.16); }
+  to { opacity: .82; transform: rotate(45deg) scale(1); }
 }
 .page-veil.is-cover {
   animation: veilCover var(--veil-cover) cubic-bezier(.4, 0, .4, 1) both;
@@ -147,7 +183,9 @@
 @media (prefers-reduced-motion: reduce) {
   .page.is-arriving,
   .page-veil.is-cover,
-  .page-veil.is-reveal {
+  .page-veil.is-reveal,
+  .page-veil::before,
+  .page-veil::after {
     animation: none !important;
   }
   .page.is-arriving {

@@ -100,7 +100,7 @@ function GalleryCard({
   );
 }
 
-/** 四季图鉴：按季节展示每季 6 幅手绘主景，点卡片换构体重播描线 */
+/** 四季图鉴：按季节展示每季 8 幅手绘主景，点卡片换构体重播描线 */
 export function GalleryPage({ season, active, pageRef }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const today = useMemo(() => dayInfo(), []);
@@ -138,7 +138,7 @@ export function GalleryPage({ season, active, pageRef }: Props) {
           ← 回到相册
         </a>
         <h1 tabIndex={-1}>四季图鉴</h1>
-        <p className="gallery__sub">一季六幅手绘主景 · 点一幅画，换一个构图重播</p>
+        <p className="gallery__sub">一季八幅手绘主景 · 点一幅画，换一个构图重播</p>
         <nav className="gallery__nav" aria-label="相册导航">
           <a href="#/days">月历</a>
           <a href="#/timeline">时光轴</a>
@@ -165,7 +165,7 @@ export function GalleryPage({ season, active, pageRef }: Props) {
         </nav>
         <div className="gallery__toolbar">
           <p className="gallery__stat">
-            {theme.name} · {theme.en} · 6 幅主景
+            {theme.name} · {theme.en} · {ids.length} 幅主景
             {currentSeason === 'winter' ? ' · 照片已嵌入槽位' : ''}
           </p>
           <button

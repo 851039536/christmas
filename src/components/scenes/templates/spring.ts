@@ -1,5 +1,5 @@
 import type { SceneBuilder, SceneDecor, SceneShape } from '../../../lib/sceneSpec';
-import { chance, grassTuft, range } from '../../../lib/sceneKit';
+import { chance, circlePath, grassTuft, range, sparklePath } from '../../../lib/sceneKit';
 import { int, pick, sample } from '../../../lib/random';
 
 const GROUND = 428;
@@ -662,6 +662,348 @@ export const springMushroom: SceneBuilder = (rng) => {
       { d: 'M124 396H166', dur: 0.4 },
       { d: 'M44 428Q66 420 88 424Q98 426 106 428', dur: 0.45 },
       { d: 'M196 428Q214 420 238 424Q258 426 272 428', dur: 0.45 }
+    ],
+    decor
+  };
+};
+
+/* ---------------------------------------------------------- 风车与郁金香 */
+
+/** 一枝郁金香：茎、叶与三瓣花冠都以根部 (0, 0) 为原点，方便整株缩放 */
+function tulipShapes(h: number, leafSide: number): SceneShape[] {
+  const lx = leafSide * 12;
+  const f = (n: number) => n.toFixed(1);
+  return [
+    { tag: 'path', d: `M0 0Q-3 ${f(-h * 0.45)} 0 ${f(-h)}` },
+    {
+      tag: 'path',
+      d: `M0 ${f(-h * 0.3)}Q${f(lx)} ${f(-h * 0.5)} ${f(lx * 0.9)} ${f(-h * 0.78)}Q${f(lx * 0.4)} ${f(-h * 0.58)} 0 ${f(-h * 0.42)}Z`,
+      className: 'canopy-fill'
+    },
+    {
+      tag: 'path',
+      d: `M0 ${f(-h)}C-9 ${f(-h - 5)} -11 ${f(-h - 18)} 0 ${f(-h - 24)}C11 ${f(-h - 18)} 9 ${f(-h - 5)} 0 ${f(-h)}Z`,
+      className: 'gold'
+    },
+    {
+      tag: 'path',
+      d: `M-2 ${f(-h)}C-13 ${f(-h - 5)} -16 ${f(-h - 14)} -10 ${f(-h - 20)}C-5 ${f(-h - 16)} -2 ${f(-h - 8)} -2 ${f(-h)}Z`,
+      className: 'gold'
+    },
+    {
+      tag: 'path',
+      d: `M2 ${f(-h)}C13 ${f(-h - 5)} 16 ${f(-h - 14)} 10 ${f(-h - 20)}C5 ${f(-h - 16)} 2 ${f(-h - 8)} 2 ${f(-h)}Z`,
+      className: 'gold'
+    }
+  ];
+}
+
+/** 四片风车叶片：绕原点旋转四次复制，整体放进一个可慢转的装饰组 */
+function windmillBladeShapes(len: number): SceneShape[] {
+  const shapes: SceneShape[] = [];
+  const f = (p: readonly [number, number]) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  for (let k = 0; k < 4; k++) {
+    const deg = k * 90;
+    const rp = (x: number, y: number) => rotatePoint(x, y, 0, 0, deg);
+    shapes.push({ tag: 'path', d: `M${f(rp(4, 0))}L${f(rp(len, 0))}` });
+    const sail = [rp(len * 0.26, -10), rp(len * 0.88, -10), rp(len * 0.88, 7), rp(len * 0.26, 7)];
+    shapes.push({ tag: 'path', d: `M${sail.map(f).join('L')}Z`, className: 'paper-fill' });
+    const lattice = [
+      `M${f(rp(len * 0.26, -2))}L${f(rp(len * 0.88, -2))}`,
+      ...[0.42, 0.58, 0.74].map((t) => `M${f(rp(len * t, -10))}L${f(rp(len * t, 7))}`)
+    ].join('');
+    shapes.push({ tag: 'path', d: lattice, className: 'gold vein' });
+  }
+  return shapes;
+}
+
+export const springWindmill: SceneBuilder = (rng) => {
+  const flip = chance(rng, 0.5);
+  const hubX = range(rng, 184, 198, 1);
+  const hubY = range(rng, 238, 250, 1);
+  const bladeLen = range(rng, 58, 66, 1);
+  const tulipCount = int(rng, 5, 6);
+  const cloudCount = int(rng, 1, 3);
+  const birdCount = int(rng, 1, 2);
+  const grassCount = int(rng, 2, 3);
+  const hasButterfly = chance(rng, 0.65);
+
+  const tower = `M${(hubX - 28).toFixed(1)} 414L${(hubX - 11).toFixed(1)} ${(hubY + 2).toFixed(1)}H${(hubX + 11).toFixed(1)}L${(hubX + 28).toFixed(1)} 414Z`;
+  const cap = `M${(hubX - 14).toFixed(1)} ${(hubY + 2).toFixed(1)}Q${hubX.toFixed(1)} ${(hubY - 28).toFixed(1)} ${(hubX + 14).toFixed(1)} ${(hubY + 2).toFixed(1)}Z`;
+
+  const tulips: SceneDecor[] = sample(rng, [34, 58, 84, 108, 132, 150] as const, tulipCount)
+    .sort((a, b) => a - b)
+    .map((x, index) => {
+      const h = range(rng, 46, 76, 1);
+      const scale = range(rng, 0.78, 1.0, 2);
+      return {
+        at: 3.25 + index * 0.07,
+        mode: 'pop' as const,
+        sway: 'blossom' as const,
+        transform: `translate(${x} 426) scale(${scale})`,
+        shapes: tulipShapes(h, index % 2 === 0 ? 1 : -1)
+      };
+    });
+
+  const clouds = sample(
+    rng,
+    [
+      [26, 86, 0.8],
+      [104, 56, 0.55],
+      [232, 68, 0.64],
+      [198, 124, 0.45]
+    ] as const,
+    cloudCount
+  ).map(([x, y, s], index) => ({
+    at: 2.25 + index * 0.14,
+    mode: 'fade' as const,
+    sway: 'cloud' as const,
+    transform: `translate(${x} ${y}) scale(${s})`,
+    shapes: [{ tag: 'path' as const, d: cloudPath(0, 0, 1), className: 'cloud-line' }]
+  }));
+
+  const birds = sample(
+    rng,
+    [
+      [82, 148],
+      [156, 112],
+      [236, 176]
+    ] as const,
+    birdCount
+  ).map(([x, y], index) => ({
+    at: 2.7 + index * 0.12,
+    mode: 'pop' as const,
+    sway: 'gull' as const,
+    transform: `translate(${x} ${y})`,
+    shapes: [{ tag: 'path' as const, d: 'M0 0q5 -7 10 0q5 -7 10 0', className: 'gold' }]
+  }));
+
+  const decor: SceneDecor[] = [
+    {
+      at: 3.12,
+      mode: 'pop',
+      sway: 'spin',
+      transform: `translate(${hubX.toFixed(1)} ${hubY.toFixed(1)})`,
+      shapes: [
+        ...windmillBladeShapes(bladeLen),
+        { tag: 'circle', cx: 0, cy: 0, r: 4.2, className: 'gold soft-fill' }
+      ]
+    },
+    ...tulips,
+    ...clouds,
+    ...birds,
+    ...sample(
+      rng,
+      [
+        [24, 22, -3],
+        [54, 14, -2],
+        [156, 18, 3],
+        [248, 20, 3],
+        [272, 14, 2]
+      ] as const,
+      grassCount
+    ).map(([x, h, lean], index) => ({
+      at: 3.3 + index * 0.05,
+      mode: 'fade' as const,
+      sway: 'grass' as const,
+      shapes: [{ tag: 'path' as const, d: grassTuft(x, h, lean), className: 'grass-line' }]
+    }))
+  ];
+
+  if (hasButterfly) {
+    decor.push(butterfly(rng, 92, 208, 3.5));
+  }
+
+  return {
+    label: '风车与盛开的郁金香',
+    flip,
+    shadow: { cx: hubX, cy: GROUND, rx: 84, ry: 5 },
+    fills: [
+      { d: tower, className: 'scene-fill' },
+      { d: cap, className: 'canopy-fill' }
+    ],
+    lines: [
+      { d: 'M14 428Q52 418 96 424Q150 414 204 420Q248 424 286 416', dur: 1.2 },
+      { d: tower, dur: 1.0 },
+      { d: cap, dur: 0.7 },
+      { d: `M${(hubX - 17).toFixed(1)} ${(hubY + 26).toFixed(1)}H${(hubX + 17).toFixed(1)}`, dur: 0.45 },
+      {
+        d: `M${(hubX - 6).toFixed(1)} 414V392Q${(hubX - 6).toFixed(1)} 384 ${hubX.toFixed(1)} 384Q${(hubX + 6).toFixed(1)} 384 ${(hubX + 6).toFixed(1)} 392V414`,
+        dur: 0.7
+      },
+      { d: circlePath(hubX, hubY + 46, 5), dur: 0.4 },
+      { d: `M${(hubX - 34).toFixed(1)} 414H${(hubX + 34).toFixed(1)}`, dur: 0.5 }
+    ],
+    decor
+  };
+};
+
+/* ---------------------------------------------------------- 春溪纸船 */
+
+export const springBoat: SceneBuilder = (rng) => {
+  const flip = chance(rng, 0.5);
+  const cx = range(rng, 146, 176, 1);
+  const wy = range(rng, 380, 388, 1);
+  const blossomCount = int(rng, 4, 6);
+  const petalCount = int(rng, 4, 6);
+  const cloudCount = int(rng, 1, 2);
+  const birdCount = int(rng, 1, 2);
+  const grassCount = int(rng, 3, 4);
+  const hasButterfly = chance(rng, 0.65);
+  const f = (n: number) => n.toFixed(1);
+
+  const blossomSlots: ReadonlyArray<readonly [number, number, number]> = [
+    [34, 36, 0.72],
+    [62, 44, 0.86],
+    [92, 54, 0.78],
+    [122, 62, 0.7],
+    [132, 82, 0.62],
+    [76, 28, 0.6]
+  ];
+
+  const decor: SceneDecor[] = [
+    ...sample(rng, blossomSlots, blossomCount)
+      .sort((a, b) => a[1] - b[1])
+      .map(([x, y, scale], index) => ({
+        at: 2.9 + index * 0.08,
+        mode: 'pop' as const,
+        sway: 'blossom' as const,
+        transform: `translate(${x} ${y}) scale(${scale})`,
+        shapes: [
+          ...blossomShapes(5, 6, 4.2),
+          { tag: 'path' as const, d: 'M2 2q10 -3 16 3q-10 3 -16 -3Z', className: 'canopy-fill' }
+        ]
+      })),
+    ...sample(
+      rng,
+      [
+        [212, 60, 0.7],
+        [128, 36, 0.5],
+        [238, 118, 0.5]
+      ] as const,
+      cloudCount
+    ).map(([x, y, s], index) => ({
+      at: 2.2 + index * 0.14,
+      mode: 'fade' as const,
+      sway: 'cloud' as const,
+      transform: `translate(${x} ${y}) scale(${s})`,
+      shapes: [{ tag: 'path' as const, d: cloudPath(0, 0, 1), className: 'cloud-line' }]
+    })),
+    ...sample(
+      rng,
+      [
+        [196, 138],
+        [232, 96],
+        [114, 118]
+      ] as const,
+      birdCount
+    ).map(([x, y], index) => ({
+      at: 2.65 + index * 0.12,
+      mode: 'pop' as const,
+      sway: 'gull' as const,
+      transform: `translate(${x} ${y})`,
+      shapes: [{ tag: 'path' as const, d: 'M0 0q5 -7 10 0q5 -7 10 0', className: 'gold' }]
+    })),
+    {
+      at: 3.05,
+      mode: 'fade',
+      sway: 'float',
+      shapes: [
+        {
+          tag: 'path',
+          d: `M${f(cx - 44)} ${f(wy + 32)}q16 -5 32 0M${f(cx + 6)} ${f(wy + 24)}q14 -4 28 0`,
+          className: 'gold vein'
+        }
+      ]
+    },
+    ...sample(
+      rng,
+      [
+        [68, 402],
+        [94, 416],
+        [cx - 52, wy + 12],
+        [cx + 46, wy + 18],
+        [226, 410],
+        [252, 390],
+        [190, 420],
+        [54, 388]
+      ] as const,
+      petalCount
+    ).map(([x, y], index) => ({
+      at: 3.3 + index * 0.07,
+      mode: 'pop' as const,
+      sway: 'float' as const,
+      transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${range(rng, -24, 24, 1)})`,
+      shapes: [{ tag: 'ellipse' as const, cx: 0, cy: 0, rx: 4.2, ry: 2.2, className: 'gold soft-fill' }]
+    })),
+    ...sample(
+      rng,
+      [
+        [cx + 58, wy + 28],
+        [78, 394],
+        [232, 382],
+        [cx - 26, wy + 38]
+      ] as const,
+      2
+    ).map(([x, y], index) => ({
+      at: 3.42 + index * 0.1,
+      mode: 'pop' as const,
+      sway: 'twinkle' as const,
+      transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`,
+      shapes: [{ tag: 'path' as const, d: sparklePath(0, 0, range(rng, 3.4, 5.2)), className: 'gold' }]
+    })),
+    ...sample(
+      rng,
+      [
+        [18, 18, -3],
+        [34, 14, -2],
+        [266, 18, 3],
+        [282, 14, 2]
+      ] as const,
+      grassCount
+    ).map(([x, h, lean], index) => ({
+      at: 3.2 + index * 0.05,
+      mode: 'fade' as const,
+      sway: 'grass' as const,
+      shapes: [{ tag: 'path' as const, d: grassTuft(x, h, lean), className: 'grass-line' }]
+    }))
+  ];
+
+  if (hasButterfly) {
+    decor.push(butterfly(rng, 224, 188, 3.6));
+  }
+
+  return {
+    label: '春溪上漂着的小纸船',
+    flip,
+    shadow: { cx, cy: GROUND, rx: 78, ry: 4.5 },
+    fills: [
+      { d: 'M0 428V388Q80 372 152 382Q224 390 300 374V428Z', className: 'stream-fill' },
+      { d: 'M0 428V406Q22 410 32 428Z', className: 'canopy-fill' },
+      { d: 'M300 428V406Q278 410 268 428Z', className: 'canopy-fill' },
+      { d: `M${f(cx)} ${f(wy - 42)}L${f(cx - 20)} ${f(wy)}H${f(cx + 20)}Z`, className: 'paper-fill' },
+      {
+        d: `M${f(cx - 38)} ${f(wy)}L${f(cx - 22)} ${f(wy + 16)}H${f(cx + 22)}L${f(cx + 38)} ${f(wy)}Z`,
+        className: 'paper-fill'
+      }
+    ],
+    lines: [
+      { d: 'M10 390Q82 372 154 382Q224 390 292 374', dur: 1.2 },
+      { d: 'M10 428Q16 412 34 408Q24 420 22 428', dur: 0.5 },
+      { d: 'M288 428Q280 414 264 410Q272 420 274 428', dur: 0.5 },
+      { d: 'M8 30Q44 40 84 50Q116 58 138 82', dur: 1.2 },
+      { d: 'M44 40Q58 28 76 26M86 51Q104 44 122 48M112 59Q116 74 108 88', dur: 0.6 },
+      { d: `M${f(cx)} ${f(wy - 42)}L${f(cx - 20)} ${f(wy)}H${f(cx + 20)}Z`, dur: 1.0 },
+      { d: `M${f(cx)} ${f(wy - 42)}V${f(wy)}`, dur: 0.5 },
+      {
+        d: `M${f(cx - 38)} ${f(wy)}L${f(cx - 22)} ${f(wy + 16)}H${f(cx + 22)}L${f(cx + 38)} ${f(wy)}Z`,
+        dur: 0.9
+      },
+      { d: `M${f(cx - 12)} ${f(wy)}L${f(cx)} ${f(wy + 16)}L${f(cx + 12)} ${f(wy)}`, dur: 0.45 },
+      {
+        d: `M${f(cx - 52)} ${f(wy + 6)}q10 -4 20 0M${f(cx + 32)} ${f(wy + 6)}q10 -4 20 0M${f(cx - 32)} ${f(wy + 26)}q16 -5 32 0M${f(cx - 4)} ${f(wy + 34)}q12 -4 24 0`,
+        dur: 0.65
+      }
     ],
     decor
   };

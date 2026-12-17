@@ -673,3 +673,294 @@ export const winterLantern: SceneBuilder = (rng) => {
     ])
   };
 };
+
+/* ---------------------------------------------------------- 壁炉 */
+
+/** 壁炉上的圣诞袜：顶部挂在壁炉台前沿，底端略向一侧垂坠 */
+function stockingShapes(): SceneShape[] {
+  return [
+    { tag: 'path', d: 'M-12 0H12V9H-12Z', className: 'paper-fill' },
+    { tag: 'path', d: 'M-8 9V31Q-8 43 0 43Q9 43 9 33V25H3V33Q3 38 0 38Q-4 38 -4 31V9' },
+    { tag: 'path', d: 'M-7 20H7M-7 26H6', className: 'gold' }
+  ];
+}
+
+/** 壁炉台上的蜡烛：烛身纸色填充，烛火金色轻闪 */
+function candleDecor(x: number, at: number): SceneDecor {
+  return {
+    at,
+    mode: 'pop',
+    sway: 'twinkle',
+    transform: `translate(${x} 294)`,
+    shapes: [
+      { tag: 'circle', cx: 0, cy: -24, r: 11, className: 'hearth-glow' },
+      { tag: 'path', d: 'M-3 0V-16H3V0Z', className: 'paper-fill' },
+      { tag: 'path', d: 'M0 -16V-19' },
+      { tag: 'path', d: 'M0 -21Q4 -26 0 -33Q-5 -26 0 -21Z', className: 'gold soft-fill' }
+    ]
+  };
+}
+
+export const winterHearth: SceneBuilder = (rng) => {
+  const flip = chance(rng, 0.5);
+  const stockingCount = int(rng, 1, 2);
+  const stockingSides = sample(rng, [86, 214] as const, stockingCount);
+  const logStyle = pick(rng, ['cross', 'parallel'] as const);
+  const fireSize = range(rng, 0.9, 1.08, 2);
+  const emberCount = int(rng, 2, 4);
+  const mantelSpark = chance(rng, 0.7);
+
+  const firebox = 'M104 422V352Q104 322 132 322H168Q196 322 196 352V422';
+
+  const lines = [
+    { d: 'M28 428H272', dur: 0.6 },
+    { d: 'M86 424V300M214 424V300', dur: 0.9 },
+    { d: 'M78 424H222', dur: 0.45 },
+    { d: 'M90 294V174H210V294', dur: 1.0 },
+    { d: 'M64 294H236V304H64Z', dur: 0.8 },
+    { d: firebox, dur: 1.1 },
+    { d: 'M104 212H122M178 212H196M104 188H116M184 188H196', dur: 0.45 },
+    {
+      d: logStyle === 'cross' ? 'M124 414L178 400M126 398L180 412' : 'M122 407L178 403M126 417L182 413',
+      dur: 0.5
+    }
+  ];
+
+  const decor: SceneDecor[] = [
+    {
+      at: 2.9,
+      mode: 'fade',
+      sway: 'twinkle',
+      shapes: [{ tag: 'circle', cx: 150, cy: 390, r: 50, className: 'hearth-glow' }]
+    },
+    ...stockingSides.map((x, index) => ({
+      at: 3.22 + index * 0.1,
+      mode: 'pop' as const,
+      sway: 'bell' as const,
+      transform: `translate(${x} 304)`,
+      shapes: stockingShapes()
+    })),
+    candleDecor(71, 3.32),
+    candleDecor(229, 3.38),
+    {
+      at: 3.3,
+      mode: 'pop',
+      sway: 'float',
+      transform: `translate(150 414) scale(${fireSize})`,
+      shapes: [
+        {
+          tag: 'path',
+          d: 'M0 0C-22 -6 -18 -28 -5 -40C-3 -52 8 -58 5 -70C22 -52 26 -18 0 0Z',
+          className: 'gold soft-fill'
+        },
+        {
+          tag: 'path',
+          d: 'M0 0C-10 -4 -8 -19 0 -29C8 -19 10 -4 0 0Z',
+          className: 'gold paper-fill'
+        }
+      ]
+    },
+    ...sample(
+      rng,
+      [
+        [122, 352],
+        [178, 348],
+        [140, 334],
+        [162, 328]
+      ] as const,
+      emberCount
+    ).map(([x, y], index) => ({
+      at: 3.5 + index * 0.08,
+      mode: 'pop' as const,
+      sway: 'twinkle' as const,
+      transform: `translate(${x} ${y})`,
+      shapes: [{ tag: 'path' as const, d: sparklePath(0, 0, range(rng, 3.2, 5)), className: 'gold' }]
+    }))
+  ];
+
+  if (mantelSpark) {
+    decor.push({
+      at: 3.6,
+      mode: 'pop',
+      sway: 'twinkle',
+      shapes: [
+        { tag: 'path', d: sparklePath(76, 252, 4.2), className: 'gold' },
+        { tag: 'path', d: sparklePath(224, 244, 4.8), className: 'gold' },
+        { tag: 'path', d: sparklePath(224, 252 + 3, 2.4), className: 'gold' }
+      ]
+    });
+  }
+
+  return {
+    label: '炉火正旺的壁炉与相框',
+    flip,
+    shadow: { cx: 150, cy: GROUND, rx: 96, ry: 5 },
+    fills: [
+      { d: 'M90 174H210V294H90Z', className: 'scene-fill' },
+      { d: 'M64 294H236V304H64Z', className: 'paper-fill' },
+      { d: `${firebox}Z`, className: 'hearth-fill' }
+    ],
+    lines,
+    decor,
+    photos: withFallbacks('winter-hearth', (anchor) => {
+      if (anchor.shape === 'oval') {
+        return [
+          { tag: 'circle', cx: 0, cy: 0, r: 20, className: 'gold soft-fill' },
+          { tag: 'path', d: starPath(0, 0, 10, 4, 5), className: 'gold' }
+        ];
+      }
+      return [
+        { tag: 'path', d: 'M-11 15V-2Q-11 -14 0 -14Q11 -14 11 -2V15Z', className: 'gold soft-fill' },
+        { tag: 'path', d: 'M0 -6C-4 -2 -2 4 0 6C2 4 4 -2 0 -6Z', className: 'gold' }
+      ];
+    })
+  };
+};
+
+/* ---------------------------------------------------------- 雪夜小镇 */
+
+export const winterVillage: SceneBuilder = (rng) => {
+  const flip = chance(rng, 0.5);
+  const starCount = int(rng, 4, 6);
+  const snowCount = int(rng, 3, 5);
+  const smokeCount = int(rng, 2, 3);
+  const hasMoon = chance(rng, 0.75);
+  const hasFestoon = chance(rng, 0.7);
+
+  const lines = [
+    { d: 'M20 338L62 282L104 338', dur: 1.0 },
+    { d: 'M28 331Q46 316 62 285Q78 316 96 331', dur: 0.7 },
+    { d: 'M28 424V340H96V424', dur: 0.9 },
+    { d: 'M79 322V292H90V326', dur: 0.5 },
+    { d: 'M150 196L118 300H182Z', dur: 1.0 },
+    { d: 'M126 424V300H174V424', dur: 0.9 },
+    {
+      d: 'M142 424V407Q142 399 150 399Q158 399 158 407V424M139 311H161V322Q150 331 139 322Z',
+      dur: 0.7
+    },
+    { d: 'M150 196V178M141 184H159', dur: 0.45 },
+    { d: 'M188 330L234 276L280 330', dur: 1.0 },
+    { d: 'M196 323Q215 308 234 279Q253 308 272 323', dur: 0.7 },
+    { d: 'M198 424V332H270V424', dur: 0.9 },
+    { d: 'M206 318V290H218V323', dur: 0.5 },
+    {
+      d: 'M246 362H262V382H246ZM254 362V382M246 372H262M240 424V403Q240 395 248 395Q256 395 256 403V424',
+      dur: 0.65
+    },
+    { d: 'M110 424V346Q110 336 121 336V342', dur: 0.55 },
+    { d: 'M12 428H288M14 428Q32 419 54 425M246 428Q266 419 286 425', dur: 0.7 }
+  ];
+
+  if (hasFestoon) {
+    lines.push({ d: 'M174 306Q186 326 198 334', dur: 0.45 });
+  }
+
+  const decor: SceneDecor[] = [
+    ...sample(
+      rng,
+      [
+        [32, 62],
+        [86, 94],
+        [122, 46],
+        [190, 68],
+        [270, 148],
+        [24, 128],
+        [176, 122]
+      ] as const,
+      starCount
+    ).map(([x, y], index) => ({
+      at: 2.5 + index * 0.07,
+      mode: 'pop' as const,
+      sway: 'twinkle' as const,
+      transform: `translate(${x} ${y})`,
+      shapes: [{ tag: 'path' as const, d: sparklePath(0, 0, range(rng, 3.4, 5.6)), className: 'gold' }]
+    }))
+  ];
+
+  if (hasMoon) {
+    decor.push({
+      at: 2.35,
+      mode: 'fade',
+      sway: 'twinkle',
+      shapes: [
+        {
+          tag: 'path',
+          d: 'M238 62A22 22 0 1 0 266 106A18 18 0 0 1 238 62Z',
+          className: 'gold moon-fill'
+        }
+      ]
+    });
+  }
+
+  for (const [cx, topY] of [
+    [84, 288],
+    [212, 284]
+  ] as const) {
+    for (let i = 0; i < smokeCount; i++) {
+      decor.push({
+        at: 3.45 + i * 0.18,
+        mode: 'fade',
+        sway: 'cloud',
+        transform: `translate(${cx + (i % 2 === 0 ? -2 : 3)} ${topY - i * 15})`,
+        shapes: [{ tag: 'path', d: 'M0 0q-9 -9 0 -16q9 -7 0 -14', className: 'smoke' }]
+      });
+    }
+  }
+
+  decor.push({
+    at: 3.3,
+    mode: 'pop',
+    sway: 'twinkle',
+    transform: 'translate(121 347)',
+    shapes: [
+      { tag: 'circle', cx: 0, cy: 0, r: 11, className: 'photo-glow' },
+      { tag: 'path', d: 'M-4 -5H4L5 5H-5Z', className: 'gold soft-fill' },
+      { tag: 'circle', cx: 0, cy: 0, r: 1.8, className: 'gold-dot' }
+    ]
+  });
+
+  if (hasFestoon) {
+    decor.push(
+      ...[
+        [178, 312],
+        [187, 322],
+        [197, 332]
+      ].map(([x, y], index) => ({
+        at: 3.4 + index * 0.08,
+        mode: 'pop' as const,
+        sway: 'twinkle' as const,
+        transform: `translate(${x} ${y})`,
+        shapes: [
+          { tag: 'circle' as const, cx: 0, cy: 0, r: 4.6, className: 'photo-glow' },
+          { tag: 'circle' as const, cx: 0, cy: 0, r: 1.7, className: 'gold-dot' }
+        ]
+      }))
+    );
+  }
+
+  decor.push(...snowDots(rng, snowCount, 3.55));
+
+  return {
+    label: '雪夜里亮着灯的小镇',
+    flip,
+    shadow: { cx: 150, cy: GROUND, rx: 126, ry: 5 },
+    fills: [
+      { d: 'M20 338L62 282L104 338Z', className: 'canopy-fill' },
+      { d: 'M28 340H96V424H28Z', className: 'scene-fill' },
+      { d: 'M150 196L118 300H182Z', className: 'canopy-fill' },
+      { d: 'M126 300H174V424H126Z', className: 'scene-fill' },
+      { d: 'M188 330L234 276L280 330Z', className: 'canopy-fill' },
+      { d: 'M198 332H270V424H198Z', className: 'scene-fill' }
+    ],
+    lines,
+    decor,
+    photos: withFallbacks('winter-village', (anchor) => {
+      if (anchor.shape === 'circle') {
+        return [
+          { tag: 'circle', cx: 0, cy: 0, r: Math.min(anchor.width, anchor.height) / 2 - 1, className: 'photo-glow' }
+        ];
+      }
+      return [{ tag: 'path', d: 'M-15 -15H15V15H-15Z', className: 'photo-glow' }];
+    })
+  };
+};

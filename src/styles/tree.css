@@ -45,6 +45,14 @@ body.scene-on .stage {
   background: radial-gradient(circle, var(--glow, rgba(255, 249, 235, .75)) 0%, rgba(255, 249, 235, 0) 68%);
   pointer-events: none;
 }
+/* 主景背后的柔光缓慢呼吸，让静止后的画面也保有生气 */
+body.scene-on .scene-wrap::before {
+  animation: sceneGlow calc(10s * var(--day-ambient, 1)) ease-in-out infinite;
+}
+@keyframes sceneGlow {
+  0%, 100% { opacity: .72; transform: translate(-50%, -50%) scale(.95); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+}
 svg.scene {
   position: relative;
   width: 100%;
@@ -144,6 +152,44 @@ svg.scene .ginkgo-shape {
   fill: rgba(181, 114, 63, .08);
 }
 
+/* ---- 新场景专用柔色填充（壁炉暖光 / 溪水 / 西瓜果肉 / 月色 / 彩虹） ---- */
+svg.scene .hearth-fill {
+  fill: rgba(226, 196, 122, .10);
+}
+svg.scene .hearth-glow {
+  fill: rgba(226, 196, 122, .14);
+  stroke: none;
+}
+svg.scene .stream-fill {
+  fill: rgba(127, 172, 190, .16);
+}
+svg.scene .blush-fill {
+  fill: rgba(207, 112, 108, .16);
+}
+svg.scene .moon-fill {
+  fill: rgba(226, 196, 122, .24);
+}
+svg.scene .moon-glow {
+  fill: rgba(226, 196, 122, .10);
+  stroke: none;
+}
+svg.scene .rainbow-rose {
+  stroke: #d59aa8;
+  opacity: .62;
+}
+svg.scene .rainbow-amber {
+  stroke: #d8b26e;
+  opacity: .62;
+}
+svg.scene .rainbow-sage {
+  stroke: #93ae98;
+  opacity: .62;
+}
+svg.scene .rainbow-sky {
+  stroke: #8fb5c4;
+  opacity: .62;
+}
+
 /* ---- 描线：基础是“未画出”，进入「景」幕后按相对延迟绘制 ---- */
 .draw {
   stroke-dasharray: var(--draw-len, 600);
@@ -226,9 +272,15 @@ body.scene-on .sway--twinkle {
 body.scene-on .sway--float {
   animation: gentleFloat calc(6.4s * var(--day-ambient, 1)) ease-in-out infinite;
 }
+body.scene-on .sway--spin {
+  animation: slowSpin calc(28s * var(--day-ambient, 1)) linear infinite;
+}
 @keyframes gentleFloat {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2.2px); }
+}
+@keyframes slowSpin {
+  to { transform: rotate(360deg); }
 }
 
 @keyframes bellSwing {
@@ -330,6 +382,17 @@ svg.scene .scene-photo__img.is-out {
     height: min(54vh, 640px);
   }
 }
+/* 农历节日页眉多一行农历小字：主景让出这段高度，祝词不被压住 */
+@media (min-width: 1024px) {
+  .stage--lunar:not(.stage--story) svg.scene {
+    height: min(42vh, 500px);
+  }
+}
+@media (min-width: 1024px) and (min-height: 900px) {
+  .stage--lunar:not(.stage--story) svg.scene {
+    height: min(49vh, 580px);
+  }
+}
 
 /* 减少动态效果：直接显示所有图元终态 */
 @media (prefers-reduced-motion: reduce) {
@@ -349,6 +412,11 @@ svg.scene .scene-photo__img.is-out {
   body.scene-on .scene-decor__sway {
     animation: none !important;
     transform: none !important;
+  }
+  body.scene-on .scene-wrap::before {
+    animation: none !important;
+    opacity: 1;
+    transform: translate(-50%, -50%);
   }
   body.scene-on svg.scene .scene-photo .photo-glow {
     animation: none !important;
