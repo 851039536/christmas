@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { cssVars } from '../lib/styles';
 import { buildWingMotifs, WING_VIEW, wingMotifPath } from '../lib/wingDecor';
 import type { Season } from '../types';
 
@@ -18,6 +19,8 @@ const TRAIL_RIGHT =
 /**
  * 桌面端两翼的季节线稿装饰：左右各一条静态线稿层，
  * 位于背景画布之上、主景与照片之下；<1024px 由 CSS 隐藏。
+ * 外层 <g> 用 transform 属性定位，内层 <g> 单独承载 CSS 摆动/漂浮/闪烁，
+ * 避免 CSS transform 覆盖 SVG 定位。
  */
 export function WingDecor({ season, seed, variant = 'card' }: Props) {
   const motifs = useMemo(() => buildWingMotifs(season, seed), [season, seed]);
@@ -46,7 +49,15 @@ export function WingDecor({ season, seed, variant = 'card' }: Props) {
                 transform={`translate(${motif.x} ${motif.y}) rotate(${motif.rotate})`}
                 style={{ opacity: motif.opacity }}
               >
-                <path d={wingMotifPath(motif.kind, motif.size)} />
+                <g
+                  className={`wing-motif__inner wing-motif__inner--${motif.motion}`}
+                  style={cssVars({
+                    '--wing-delay': `${motif.delay}s`,
+                    '--wing-dur': `${(5.2 + (index % 5) * 0.8).toFixed(1)}s`
+                  })}
+                >
+                  <path d={wingMotifPath(motif.kind, motif.size)} />
+                </g>
               </g>
             ))}
         </svg>

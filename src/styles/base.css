@@ -81,23 +81,24 @@ body.live .masthead__sub{animation:fadeIn .9s ease var(--enter-delay) both;}
 .foot__stack{position:relative;min-height:2.6em;}
 .foot__tip{
   position:absolute;inset:0;margin:0;
-  font-size:10.5px;letter-spacing:.22em;color:#a49b8e;line-height:1.9;
+  font-size:11px;letter-spacing:.2em;color:#7b7367;line-height:1.9;
 }
 
 /* ---------------- 重播 ---------------- */
 .replay{
   position:fixed;right:clamp(14px,2.4vw,26px);bottom:clamp(14px,2.4vw,24px);
   z-index:7;
-  font-family:inherit;font-size:10px;letter-spacing:.28em;text-indent:.28em;
-  color:#9a9186;background:rgba(255,253,248,.7);
+  font-family:inherit;font-size:10.5px;letter-spacing:.26em;text-indent:.26em;
+  color:#7b7367;background:rgba(255,253,248,.8);
   border:1px solid var(--line);border-radius:999px;
   padding:8px 16px 8px 14px;
   cursor:pointer;
   /* 入场前不可见也不可聚焦：visibility 走离散动画，1.2s 后才翻成 visible */
   opacity:0;visibility:hidden;pointer-events:none;
-  transition:border-color .4s,color .4s,background .4s;
+  transition:border-color .4s,color .4s,background .4s,opacity .4s,visibility .4s;
 }
 .replay:hover{border-color:var(--gold);color:var(--gold);background:#fffdf8;}
+.replay:focus-visible{outline:none;border-color:var(--gold);color:var(--gold);background:#fffdf8;box-shadow:0 0 0 3px rgba(178,145,90,.24);}
 .replay:active{transform:scale(.97);}
 body.live .replay{animation:replayIn .9s ease 1.2s both;pointer-events:auto;}
 

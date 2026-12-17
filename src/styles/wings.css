@@ -1,6 +1,7 @@
 /* ==========================================================
-   首页单页（春 / 夏 / 秋）宽屏翼角装饰
-   静态线稿，位于背景画布之上、主景与照片之下；<1024px 不显示
+   桌面宽屏两翼季节线稿装饰
+   线稿位于背景画布之上、主景与照片之下；<1024px 不显示。
+   外层 <g> 负责定位，内层 .wing-motif__inner 负责摆动/漂浮/闪烁，互不覆盖。
    ========================================================== */
 
 .wings {
@@ -36,6 +37,7 @@
   stroke-linecap: round;
   stroke-dasharray: .5 7.5;
   opacity: .42;
+  animation: wingTrail 16s linear infinite;
 }
 
 .wing-motif {
@@ -60,19 +62,55 @@
   stroke: none;
 }
 
-.wing-motif--spark,
-.wing-motif--star {
-  animation: wingTwinkle 4.6s ease-in-out infinite;
+.wing-motif__inner {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation-name: wingSway;
+  animation-duration: var(--wing-dur, 6.4s);
+  animation-timing-function: ease-in-out;
+  animation-delay: var(--wing-delay, 0s);
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
 }
-.wings__side .wing-motif:nth-child(3n) {
-  animation-delay: -1.5s;
+
+.wing-motif__inner--twinkle {
+  transform-origin: 50% 50%;
+  animation-name: wingTwinkle;
+  animation-direction: normal;
 }
-.wings__side .wing-motif:nth-child(3n + 1) {
-  animation-delay: -2.8s;
+
+.wing-motif__inner--float {
+  transform-origin: 50% 50%;
+  animation-name: wingFloat;
 }
+
+.wing-motif__inner--drift {
+  transform-origin: 50% 50%;
+  animation-name: wingDrift;
+}
+
+@keyframes wingTrail {
+  to { stroke-dashoffset: -16; }
+}
+
 @keyframes wingTwinkle {
-  0%, 100% { opacity: .38; }
-  50% { opacity: .95; }
+  0%, 100% { opacity: .32; transform: scale(.88); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes wingSway {
+  0%, 100% { transform: rotate(-3.4deg); }
+  50% { transform: rotate(3.4deg); }
+}
+
+@keyframes wingFloat {
+  0%, 100% { transform: translateY(1.6px) rotate(-1.2deg); }
+  50% { transform: translateY(-3.2px) rotate(1.2deg); }
+}
+
+@keyframes wingDrift {
+  0%, 100% { transform: translateX(-3px) rotate(-2.2deg); }
+  50% { transform: translateX(3px) rotate(2.2deg); }
 }
 
 .wing-motif--blossom {
@@ -107,8 +145,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wing-motif--spark,
-  .wing-motif--star {
+  .wings__trail,
+  .wing-motif__inner {
     animation: none !important;
+  }
+  .wing-motif__inner {
+    transform: none !important;
+    opacity: 1 !important;
   }
 }

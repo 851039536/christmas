@@ -517,10 +517,10 @@
   align-items: center;
   gap: 7px;
   margin: 0 0 8px;
-  font-size: 9px;
-  letter-spacing: .3em;
-  text-indent: .3em;
-  color: #a49b8e;
+  font-size: 10px;
+  letter-spacing: .28em;
+  text-indent: .28em;
+  color: #7f766a;
 }
 .story__rail-title::before {
   content: "";
@@ -539,10 +539,9 @@
 
 .story__rail-meta {
   margin: 0 0 12px;
-  font-size: 10px;
+  font-size: 10.5px;
   letter-spacing: .16em;
-  color: var(--gold);
-  opacity: .85;
+  color: #9a7a47;
 }
 
 /* ---- 左栏：纯图标章节轨道 + 当前幕倒计时环（文字只留给读屏） ---- */

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
-import { SEASONS, STORY } from '../config';
+import { SEASONS, STORY, TREE_FINALE, WIDE_BP } from '../config';
 import { buildDayPlan } from '../lib/daily';
 import { holidayOf } from '../lib/holidays';
 import { applySurfaceTheme, setPageTitle, themeForDay } from '../lib/pageTheme';
@@ -8,13 +8,17 @@ import { pickPhotoPool, stepPhotoDay } from '../lib/photoDates';
 import { PHOTO_BY_DAY, PHOTO_DAY_LIST, STATIC_PHOTOS } from '../lib/photos';
 import { snowflakePath } from '../lib/sceneKit';
 import { cssVars } from '../lib/styles';
+import { buildTreeFinale } from '../lib/treeFinale';
 import { buildWinterStory } from '../lib/winterStory';
 import type { DayInfo } from '../types';
 import { useBackgroundCanvas } from '../hooks/useBackgroundCanvas';
 import { useBodyLive } from '../hooks/useBodyLive';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { BackgroundCanvas } from './BackgroundCanvas';
 import { EmptyDay } from './EmptyDay';
+import { FestiveEdges } from './FestiveEdges';
+import { FinaleTree } from './FinaleTree';
 import { Footer } from './Footer';
 import { Masthead } from './Masthead';
 import { ReplayButton } from './ReplayButton';
@@ -116,7 +120,7 @@ function ActGlyph({ index }: { index: number }) {
 /**
  * 冬季圣诞故事页：8 幕自动播放 + 手动切换，
  * 每幕是一套冬季 SVG 主景，照片直接嵌在场景槽位里；
- * 一轮播完回到第一幕时进入下一轮（wave），换一批照片。
+ * 第 8 幕之后进入全屏终章，由「再看一遍」回到第一幕并换一批照片。
  */
 export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Props) {
   const theme = SEASONS.winter;
@@ -135,6 +139,10 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
   const [runId, setRunId] = useState(0);
   const [actIndex, setActIndex] = useState(0);
   const [wave, setWave] = useState(0);
+  /** 终章全屏圣诞树：第 8 幕之后进入，停留到用户主动返回或重播 */
+  const [finaleOpen, setFinaleOpen] = useState(false);
+  /** 从终章返回第 8 幕后暂停自动播放，避免 3 秒后又自动弹回终章 */
+  const [autoPaused, setAutoPaused] = useState(false);
   /** 翻幕方向：决定新一幕从右侧还是左侧滑入（重播 / 首屏为 none） */
   const [stepDir, setStepDir] = useState<'next' | 'prev' | 'none'>('none');
   /** 标签页是否隐藏：隐藏时暂停自动推进与进度条，回到前台后重新计满一幕 */
@@ -156,6 +164,22 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
   const headRef = useRef<HTMLElement>(null);
   const footRef = useRef<HTMLElement>(null);
   const swipeRef = useRef<{ id: number; x: number; y: number } | null>(null);
+  const nextButtonRef = useRef<HTMLButtonElement>(null);
+  const closeFocusRef = useRef(false);
+
+  /** 桌面挂 30 张，窄屏 15 张；相册不足时全部展示 */
+  const isWide = useMediaQuery(`(min-width: ${WIDE_BP}px)`);
+  const treeFinale = useMemo(
+    () =>
+      buildTreeFinale(
+        PHOTO_BY_DAY,
+        day.key,
+        day.seed,
+        isWide ? TREE_FINALE.maxPhotos : TREE_FINALE.compactPhotos,
+        STATIC_PHOTOS
+      ),
+    [day.key, day.seed, isWide]
+  );
 
   const { canvasRef, resize, measure, reset } = useBackgroundCanvas({
     prefersReduced,
@@ -180,9 +204,10 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
 
   const goNext = useCallback(() => {
     setStepDir('next');
+    setAutoPaused(false);
     if (actIndex >= totalActs - 1) {
-      setActIndex(0);
-      setWave((n) => n + 1);
+      // 末幕之后不再直接循环回第一幕，而是进入全屏终章
+      setFinaleOpen(true);
     } else {
       setActIndex(actIndex + 1);
     }
@@ -191,6 +216,7 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
   const goPrev = useCallback(() => {
     if (actIndex <= 0) return;
     setStepDir('prev');
+    setAutoPaused(false);
     setActIndex((index) => Math.max(0, index - 1));
   }, [actIndex]);
 
@@ -198,6 +224,7 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
     (index: number) => {
       if (index === safeIndex) return;
       setStepDir(index > safeIndex ? 'next' : 'prev');
+      setAutoPaused(false);
       setActIndex(index);
     },
     [safeIndex]
@@ -209,17 +236,39 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
     setActIndex(0);
     setWave(0);
     setStepDir('none');
+    setFinaleOpen(false);
+    setAutoPaused(false);
     reset();
   }, [onReplay, reset]);
 
-  // 自动推进：每幕停留 actMs 后翻到下一幕；标签页隐藏时暂停，回到前台重新计时
+  /** 终章「回到故事」：回到第 8 幕并暂停自动播放，焦点交还给终章按钮 */
+  const closeFinale = useCallback(() => {
+    closeFocusRef.current = true;
+    setFinaleOpen(false);
+    setAutoPaused(true);
+  }, []);
+
+  /** 终章「再看一遍」：回到第 1 幕、换一批照片并恢复自动播放 */
+  const replayAll = useCallback(() => {
+    onReplay?.();
+    setRunId((n) => n + 1);
+    setActIndex(0);
+    setWave((n) => n + 1);
+    setStepDir('none');
+    setFinaleOpen(false);
+    setAutoPaused(false);
+    closeFocusRef.current = true;
+    reset();
+  }, [onReplay, reset]);
+
+  // 自动推进：每幕停留 actMs 后翻到下一幕；终章打开 / 从终章返回暂停 / 标签页隐藏时停止
   useEffect(() => {
-    if (prefersReduced || isEmptyDay) return;
+    if (prefersReduced || isEmptyDay || finaleOpen || autoPaused) return;
     const timer = window.setTimeout(() => {
       if (!document.hidden) goNext();
     }, STORY.actMs);
     return () => window.clearTimeout(timer);
-  }, [goNext, prefersReduced, isEmptyDay, runId, timerTick]);
+  }, [goNext, prefersReduced, isEmptyDay, runId, timerTick, finaleOpen, autoPaused]);
 
   // 标签页可见性变化：隐藏时暂停进度条，回到前台时重置计时与进度
   useEffect(() => {
@@ -232,9 +281,9 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  // 键盘左右键：只在当前活动页面生效
+  // 键盘左右键：只在当前活动页面且未进入终章时生效（终章自己的键盘处理在 FinaleTree 内）
   useEffect(() => {
-    if (!active || isEmptyDay) return;
+    if (!active || isEmptyDay || finaleOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target as HTMLElement | null;
@@ -254,7 +303,17 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [active, actIndex, goNext, goPrev, isEmptyDay]);
+  }, [active, actIndex, goNext, goPrev, isEmptyDay, finaleOpen]);
+
+  // 从终章回到故事（返回 / 再看一遍）后，把焦点交给重新挂载的下一幕按钮
+  useEffect(() => {
+    if (finaleOpen || !closeFocusRef.current) return;
+    closeFocusRef.current = false;
+    const frame = window.requestAnimationFrame(() => {
+      nextButtonRef.current?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [finaleOpen]);
 
   // 换幕后重测地平线与顶星光环（Canvas 本身跨幕持续存在）；
   // 顶星 pop 入场有延迟，1.3s 后再测一次，让光环对准顶星实际位置
@@ -344,9 +403,22 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
     );
   }
 
+  if (finaleOpen) {
+    return (
+      <FinaleTree
+        day={day}
+        photos={treeFinale.photos}
+        spots={treeFinale.spots}
+        onClose={closeFinale}
+        onReplayAll={replayAll}
+      />
+    );
+  }
+
   return (
     <>
       <BackgroundCanvas canvasRef={canvasRef} />
+      <FestiveEdges seed={day.seed} />
       <WingDecor season="winter" seed={day.seed} variant="story" />
       <Masthead headRef={headRef} day={day} theme={theme} anim={anim} />
       <main
@@ -473,16 +545,18 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
                   )}
                 </div>
                 <button
+                  ref={nextButtonRef}
                   type="button"
                   className="story__arrow"
                   onClick={goNext}
-                  aria-label={isLast ? '再看一遍' : '下一幕'}
+                  aria-label={isLast ? '点亮圣诞树，进入终章' : '下一幕'}
+                  title={isLast ? '点亮圣诞树 · 终章' : undefined}
                 >
                   <svg className="story__icon" viewBox="0 0 24 24" aria-hidden="true">
                     {isLast ? (
                       <>
-                        <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" />
-                        <path d="M19.5 4.6v4.2h-4.2" />
+                        <path d="M12 3.6l1.6 4.5 4.5 1.6-4.5 1.6L12 15.8l-1.6-4.5-4.5-1.6 4.5-1.6L12 3.6Z" />
+                        <path d="M17.6 15.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8.8-2.1Z" />
                       </>
                     ) : (
                       <path d="M9.5 6.5L15 12l-5.5 5.5" />

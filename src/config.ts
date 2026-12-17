@@ -59,6 +59,12 @@ export const STORY = {
   swipePx: 48
 } as const;
 
+/** 终章全屏圣诞树：桌面挂 30 张，窄屏 15 张；相册不足时全部展示 */
+export const TREE_FINALE = {
+  maxPhotos: 30,
+  compactPhotos: 15
+} as const;
+
 export const SEASONS: Record<Season, SeasonTheme> = {
   spring: {
     name: '春',

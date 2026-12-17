@@ -16,6 +16,8 @@ import {
 export type WingSide = 'left' | 'right';
 export type WingTone = 'gold' | 'pine';
 export type WingMotifKind = 'blossom' | 'leaf' | 'snow' | 'spark' | 'star';
+/** 持续动效：摆动 / 漂浮 / 闪烁 / 横向漂移 */
+export type WingMotion = 'sway' | 'float' | 'twinkle' | 'drift';
 
 export interface WingMotif {
   side: WingSide;
@@ -27,6 +29,9 @@ export interface WingMotif {
   rotate: number;
   tone: WingTone;
   opacity: number;
+  /** 由种子决定的内层动效与错峰延迟（秒，负值表示从周期中段开始） */
+  motion: WingMotion;
+  delay: number;
 }
 
 /** 每条侧栏的局部坐标系，宽高比约 1:2.9，贴合桌面端两侧的竖向留白 */
@@ -94,6 +99,17 @@ export function buildWingMotifs(season: Season, seed: number): WingMotif[] {
       const rotate = kind === 'leaf' ? -55 + rng() * 110 : (rng() - 0.5) * 50;
       const tone: WingTone = rng() < 0.55 ? 'gold' : 'pine';
       const opacity = 0.36 + rng() * 0.32;
+      let motion: WingMotion;
+      if (kind === 'spark' || kind === 'star') {
+        motion = 'twinkle';
+      } else if (kind === 'leaf') {
+        motion = rng() < 0.55 ? 'sway' : 'drift';
+      } else if (kind === 'blossom') {
+        motion = rng() < 0.5 ? 'sway' : 'float';
+      } else {
+        motion = rng() < 0.55 ? 'float' : 'drift';
+      }
+      const delay = -round2(rng() * 7.5);
 
       motifs.push({
         side,
@@ -103,7 +119,9 @@ export function buildWingMotifs(season: Season, seed: number): WingMotif[] {
         size: round1(size),
         rotate: round1(rotate),
         tone,
-        opacity: round2(opacity)
+        opacity: round2(opacity),
+        motion,
+        delay
       });
     });
   });
