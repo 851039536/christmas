@@ -190,6 +190,36 @@ describe('planFinaleScene', () => {
     expect(a.photoAnchors).not.toEqual(c.photoAnchors);
   });
 
+  it('桌面二十四枚、紧凑版十二枚动态挂饰：星、球、铃、水滴、雪花五种都有', () => {
+    const wide = planFinaleScene(SEED, 1440, 900, 30).hangingOrnaments;
+    const compact = planFinaleScene(SEED, 390, 844, 30).hangingOrnaments;
+    expect(wide).toHaveLength(24);
+    expect(compact).toHaveLength(12);
+    expect(new Set(wide.map((item) => item.kind))).toEqual(
+      new Set(['star', 'bauble', 'bell', 'drop', 'snow'])
+    );
+    expect(new Set(wide.map((item) => item.tone)).size).toBe(4);
+    expect(wide.filter((item) => item.size >= 15).length).toBeGreaterThanOrEqual(4);
+    expect(wide.filter((item) => item.size <= 9.7).length).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...wide.map((item) => item.amplitude))).toBeGreaterThanOrEqual(15);
+    expect(Math.min(...wide.map((item) => item.amplitude))).toBeLessThanOrEqual(11);
+    for (const item of wide) {
+      expect(item.x).toBeGreaterThan(0);
+      expect(item.x).toBeLessThan(FINALE_STAGE.width);
+      expect(item.y).toBeGreaterThan(FINALE_TREE.topY);
+      expect(item.y).toBeLessThan(FINALE_TREE.bottomY);
+      expect(item.thread).toBeGreaterThanOrEqual(20);
+      expect(item.thread).toBeLessThanOrEqual(44);
+      expect(item.size).toBeGreaterThan(5);
+      expect(item.size).toBeLessThanOrEqual(19);
+      expect(item.speed).toBeGreaterThan(0.8);
+      expect(item.pattern).toBeGreaterThanOrEqual(0);
+      expect(item.pattern).toBeLessThanOrEqual(2);
+    }
+    expect(planFinaleScene(SEED, 1440, 900, 30).hangingOrnaments).toEqual(wide);
+    expect(planFinaleScene(SEED + 1, 1440, 900, 30).hangingOrnaments).not.toEqual(wide);
+  });
+
   it('灯串数量足够、坐标留在树冠范围，灯芯大小合理', () => {
     const wide = planFinaleScene(SEED, 1440, 900, 30);
     const compact = planFinaleScene(SEED, 390, 844, 30);

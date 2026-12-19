@@ -1,6 +1,9 @@
 import {
   FINALE_STAR,
   FINALE_TREE,
+  type FinaleHangingKind,
+  type FinaleHangingOrnament,
+  type FinaleHangingTone,
   type FinaleLightTone,
   type FinaleScenePlan
 } from './finaleScene';
@@ -44,6 +47,9 @@ interface Snowflake {
   swaySpeed: number;
   phase: number;
   alpha: number;
+  /** 0 附近只随微风轻轻摆，1 为会随整场风慢慢横移的普通雪 */
+  windFactor: number;
+  near: boolean;
 }
 
 interface Mote {
@@ -551,99 +557,425 @@ function drawTree(ctx: CanvasRenderingContext2D, plan: FinaleScenePlan): void {
   flushBatches(ctx, batches);
 }
 
-function drawTreeTrinkets(ctx: CanvasRenderingContext2D, plan: FinaleScenePlan): void {
-  const rng = mulberry32(hashSeed(plan.seed ^ 0x0ba0b1e5));
-  const count = plan.compact ? 10 : 20;
-  const ballTones = [
-    { hi: '#f2dfb6', mid: '#caa76e', low: '#9d7848' },
-    { hi: '#f2d9d0', mid: '#c98d84', low: '#9f665e' },
-    { hi: '#e7ecdf', mid: '#a9b7a6', low: '#7d927f' },
-    { hi: '#faf4e4', mid: '#d9c9a7', low: '#aa9671' }
-  ] as const;
-  const starTones = ['#c8a364', '#d1b681', '#b8857c'] as const;
+interface HangingPalette {
+  hi: string;
+  mid: string;
+  low: string;
+  line: string;
+  highlight: string;
+}
 
-  for (let i = 0; i < count; i++) {
-    const designY = 286 + Math.pow(rng(), 0.86) * 704;
-    const progress = Math.max(0, Math.min(1, (designY - 202) / 900));
-    const reach = 48 + Math.pow(progress, 0.86) * FINALE_TREE.halfWidth;
-    const side = i % 2 === 0 ? -1 : 1;
-    const x = FINALE_TREE.centerX + side * reach * (0.38 + rng() * 0.5) + (rng() - 0.5) * 18;
-    const y = designY + (rng() - 0.5) * 18;
-    const kind = i % 6 === 0 ? 'star' : i % 9 === 0 ? 'berry' : 'ball';
-    const radius = kind === 'star' ? 6.5 + rng() * 3.6 : kind === 'berry' ? 5 + rng() * 2 : 5.6 + rng() * 4.3;
+const HANGING_PALETTES: Record<FinaleHangingTone, HangingPalette> = {
+  gold: {
+    hi: '#f9e9bd',
+    mid: '#cb9f57',
+    low: '#966a32',
+    line: '#7e5828',
+    highlight: '#fff9e6'
+  },
+  berry: {
+    hi: '#f6d6cc',
+    mid: '#c28178',
+    low: '#915952',
+    line: '#7e4f49',
+    highlight: '#fff2ec'
+  },
+  sage: {
+    hi: '#e8f0e3',
+    mid: '#96b09b',
+    low: '#6c8a76',
+    line: '#5b7564',
+    highlight: '#f9fcf4'
+  },
+  ivory: {
+    hi: '#fffcef',
+    mid: '#e4d3b0',
+    low: '#b8a27c',
+    line: '#937e5f',
+    highlight: '#ffffff'
+  }
+};
+
+function traceFivePointStar(ctx: CanvasRenderingContext2D, radius: number): void {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? radius : radius * 0.44;
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+    const x = Math.cos(angle) * r;
+    const y = Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawHangingStar(
+  ctx: CanvasRenderingContext2D,
+  ornament: FinaleHangingOrnament,
+  palette: HangingPalette
+): void {
+  const radius = ornament.size;
+  const centerY = ornament.thread + radius;
+  ctx.save();
+  ctx.translate(0, centerY);
+  traceFivePointStar(ctx, radius);
+  const fill = ctx.createLinearGradient(-radius, -radius, radius, radius);
+  fill.addColorStop(0, palette.hi);
+  fill.addColorStop(0.52, palette.mid);
+  fill.addColorStop(1, palette.low);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 0.82;
+  ctx.strokeStyle = palette.line;
+  ctx.stroke();
+  // 折纸般的明暗折面：只给每只角的一半提一点亮
+  for (let i = 0; i < 5; i++) {
+    const outer = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+    const inner = outer + Math.PI / 5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(outer) * radius, Math.sin(outer) * radius);
+    ctx.lineTo(Math.cos(inner) * radius * 0.44, Math.sin(inner) * radius * 0.44);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 252, 240, .2)' : 'rgba(88, 64, 31, .07)';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawHangingBauble(
+  ctx: CanvasRenderingContext2D,
+  ornament: FinaleHangingOrnament,
+  palette: HangingPalette
+): void {
+  const radius = ornament.size;
+  const centerY = ornament.thread + radius * 1.24;
+  ctx.save();
+  ctx.strokeStyle = palette.line;
+  ctx.lineWidth = 1.05;
+  ctx.beginPath();
+  ctx.arc(0, ornament.thread + radius * 0.2, radius * 0.23, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = palette.mid;
+  ctx.fillRect(-radius * 0.28, ornament.thread + radius * 0.32, radius * 0.56, radius * 0.28);
+  ctx.fillStyle = 'rgba(255, 250, 235, .5)';
+  ctx.fillRect(-radius * 0.22, ornament.thread + radius * 0.35, radius * 0.22, radius * 0.06);
+
+  const shade = ctx.createRadialGradient(
+    -radius * 0.35,
+    centerY - radius * 0.36,
+    radius * 0.07,
+    0,
+    centerY,
+    radius * 1.16
+  );
+  shade.addColorStop(0, palette.hi);
+  shade.addColorStop(0.48, palette.mid);
+  shade.addColorStop(1, palette.low);
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.arc(0, centerY, radius, 0, TAU);
+  ctx.fill();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, centerY, radius, 0, TAU);
+  ctx.clip();
+  if (ornament.pattern === 1) {
+    ctx.strokeStyle = 'rgba(255, 251, 238, .6)';
+    ctx.lineWidth = radius * 0.27;
+    ctx.beginPath();
+    ctx.moveTo(-radius * 1.12, centerY - radius * 0.28);
+    ctx.quadraticCurveTo(0, centerY + radius * 0.05, radius * 1.12, centerY + radius * 0.24);
+    ctx.stroke();
+  } else if (ornament.pattern === 2) {
+    ctx.fillStyle = 'rgba(255, 252, 242, .64)';
+    const dots = [
+      [-0.4, -0.2, 0.09],
+      [0.08, -0.5, 0.075],
+      [0.38, -0.03, 0.09],
+      [0.2, 0.42, 0.07],
+      [-0.24, 0.38, 0.085],
+      [-0.52, 0.24, 0.065]
+    ] as const;
+    for (const [dx, dy, dr] of dots) {
+      ctx.beginPath();
+      ctx.arc(dx * radius, centerY + dy * radius, dr * radius, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  ctx.strokeStyle = palette.line;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.arc(0, centerY, radius, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 252, 240, .58)';
+  ctx.beginPath();
+  ctx.ellipse(
+    -radius * 0.34,
+    centerY - radius * 0.34,
+    radius * 0.23,
+    radius * 0.12,
+    -0.62,
+    0,
+    TAU
+  );
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHangingBell(
+  ctx: CanvasRenderingContext2D,
+  ornament: FinaleHangingOrnament,
+  palette: HangingPalette,
+  time: number,
+  reduced: boolean
+): void {
+  const radius = ornament.size;
+  const top = ornament.thread + radius * 0.3;
+  const bottom = top + radius * 1.43;
+  ctx.save();
+  ctx.strokeStyle = palette.line;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(0, ornament.thread + radius * 0.18, radius * 0.21, 0, TAU);
+  ctx.stroke();
+
+  const fill = ctx.createLinearGradient(-radius, 0, radius, 0);
+  fill.addColorStop(0, palette.hi);
+  fill.addColorStop(0.48, palette.mid);
+  fill.addColorStop(1, palette.low);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(-radius * 0.28, top);
+  ctx.bezierCurveTo(-radius * 0.32, top + radius * 0.4, -radius * 0.56, top + radius * 0.8, -radius * 0.94, bottom - radius * 0.18);
+  ctx.quadraticCurveTo(-radius * 0.98, bottom, -radius * 0.68, bottom);
+  ctx.lineTo(radius * 0.68, bottom);
+  ctx.quadraticCurveTo(radius * 0.98, bottom, radius * 0.94, bottom - radius * 0.18);
+  ctx.bezierCurveTo(radius * 0.56, top + radius * 0.8, radius * 0.32, top + radius * 0.4, radius * 0.28, top);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 0.82;
+  ctx.strokeStyle = palette.line;
+  ctx.stroke();
+
+  ctx.strokeStyle = palette.line;
+  ctx.lineWidth = 1.15;
+  ctx.beginPath();
+  ctx.moveTo(-radius * 0.68, bottom);
+  ctx.lineTo(radius * 0.68, bottom);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 252, 242, .34)';
+  ctx.beginPath();
+  ctx.ellipse(-radius * 0.34, top + radius * 0.6, radius * 0.15, radius * 0.34, 0.15, 0, TAU);
+  ctx.fill();
+
+  if (ornament.pattern > 0) {
+    ctx.fillStyle = palette.mid;
+    ctx.strokeStyle = palette.line;
+    ctx.lineWidth = 0.72;
+    for (const side of [-1, 1] as const) {
+      ctx.beginPath();
+      ctx.ellipse(
+        side * radius * 0.3,
+        top + radius * 0.08,
+        radius * 0.31,
+        radius * 0.16,
+        side * 0.46,
+        0,
+        TAU
+      );
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, top + radius * 0.1, radius * 0.105, 0, TAU);
+    ctx.fillStyle = palette.hi;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 铃舌比铃身慢半拍，摆动时略向一边偏
+  const lag = reduced
+    ? 0
+    : Math.sin(time * ornament.speed + ornament.phase + 0.85) * radius * 0.17;
+  ctx.fillStyle = palette.low;
+  ctx.beginPath();
+  ctx.arc(lag, bottom + radius * 0.13, radius * 0.2, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 252, 242, .42)';
+  ctx.beginPath();
+  ctx.arc(lag - radius * 0.06, bottom + radius * 0.08, radius * 0.065, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHangingDrop(
+  ctx: CanvasRenderingContext2D,
+  ornament: FinaleHangingOrnament,
+  palette: HangingPalette
+): void {
+  const radius = ornament.size;
+  const top = ornament.thread;
+  const bottom = top + radius * 2.25;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, top);
+  ctx.bezierCurveTo(radius * 0.34, top + radius * 0.42, radius * 0.94, top + radius * 0.98, radius * 0.94, top + radius * 1.52);
+  ctx.bezierCurveTo(radius * 0.94, top + radius * 1.98, radius * 0.5, bottom, 0, bottom);
+  ctx.bezierCurveTo(-radius * 0.5, bottom, -radius * 0.94, top + radius * 1.98, -radius * 0.94, top + radius * 1.52);
+  ctx.bezierCurveTo(-radius * 0.94, top + radius * 0.98, -radius * 0.34, top + radius * 0.42, 0, top);
+  ctx.closePath();
+  const fill = ctx.createLinearGradient(-radius, top, radius, bottom);
+  fill.addColorStop(0, palette.hi);
+  fill.addColorStop(0.42, palette.mid);
+  fill.addColorStop(1, palette.low);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = palette.line;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(0, top + radius * 0.2);
+  ctx.lineTo(0, top + radius * 1.02);
+  ctx.lineTo(-radius * 0.36, top + radius * 1.56);
+  ctx.lineTo(0, top + radius * 2.02);
+  ctx.lineTo(radius * 0.36, top + radius * 1.56);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255, 252, 242, .18)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 252, 242, .36)';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 253, 248, .46)';
+  ctx.beginPath();
+  ctx.ellipse(-radius * 0.36, top + radius * 1.42, radius * 0.12, radius * 0.33, 0.32, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHangingSnow(
+  ctx: CanvasRenderingContext2D,
+  ornament: FinaleHangingOrnament,
+  palette: HangingPalette,
+  time: number,
+  reduced: boolean,
+  alpha: number
+): void {
+  const radius = ornament.size;
+  const centerY = ornament.thread + radius;
+  const spin = reduced ? 0 : time * (ornament.pattern === 0 ? 0.2 : ornament.pattern === 1 ? -0.26 : 0.14);
+  drawPaperSnowflake(ctx, 0, centerY, radius, spin, palette.line, alpha);
+  ctx.save();
+  ctx.fillStyle = palette.mid;
+  ctx.beginPath();
+  ctx.arc(0, centerY, radius * 0.22, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = palette.line;
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 253, 247, .66)';
+  ctx.beginPath();
+  ctx.arc(-radius * 0.06, centerY - radius * 0.07, radius * 0.075, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHangingShape(
+  ctx: CanvasRenderingContext2D,
+  ornament: FinaleHangingOrnament,
+  palette: HangingPalette,
+  kind: FinaleHangingKind,
+  time: number,
+  reduced: boolean,
+  entry: number
+): void {
+  switch (kind) {
+    case 'bauble':
+      drawHangingBauble(ctx, ornament, palette);
+      break;
+    case 'bell':
+      drawHangingBell(ctx, ornament, palette, time, reduced);
+      break;
+    case 'drop':
+      drawHangingDrop(ctx, ornament, palette);
+      break;
+    case 'snow':
+      drawHangingSnow(ctx, ornament, palette, time, reduced, entry);
+      break;
+    case 'star':
+    default:
+      drawHangingStar(ctx, ornament, palette);
+  }
+}
+
+function drawHangingOrnaments(
+  ctx: CanvasRenderingContext2D,
+  plan: FinaleScenePlan,
+  time: number,
+  entryElapsed: number,
+  reduced: boolean
+): void {
+  const { topY, bottomY } = FINALE_TREE;
+  for (const ornament of plan.hangingOrnaments) {
+    const progress = clamp((ornament.y - topY) / (bottomY - topY), 0, 1);
+    const start = 0.46 + (1 - progress) * 0.9;
+    const entry = reduced ? 1 : smoothstep((entryElapsed - start) / 0.42);
+    if (entry <= 0) continue;
+    const age = Math.max(0, entryElapsed - start);
+    // 入场先摆得夸张一些，再在几秒内收回到日常幅度；相邻挂饰的相位彼此错开
+    const settle = reduced ? 1 : 1 + 1.15 * Math.exp(-age * 1.12);
+    const swing = reduced
+      ? Math.sin(ornament.phase) * 2.1
+      : ornament.amplitude *
+          settle *
+          (Math.sin(time * ornament.speed + ornament.phase) +
+            0.2 * Math.sin(time * ornament.speed * 2.13 + ornament.phase * 1.7 + 0.5));
+    const appearScale = reduced ? 1 : 0.55 + 0.45 * entry;
+    const palette = HANGING_PALETTES[ornament.tone];
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(124, 105, 77, .3)';
-    ctx.lineWidth = 0.8;
+    ctx.globalAlpha = entry;
+    ctx.translate(ornament.x, ornament.y);
+    ctx.rotate((swing * Math.PI) / 180);
+    ctx.scale(appearScale, appearScale);
+
+    // 枝上的小挂钉与一根可见的细线，是它“挂得住”的支点
+    ctx.fillStyle = 'rgba(138, 108, 70, .86)';
     ctx.beginPath();
-    ctx.moveTo(x + radius * 0.18, y - radius - 9);
-    ctx.quadraticCurveTo(x + radius * 0.08, y - radius * 0.5, x, y - radius * 0.82);
+    ctx.arc(0, 0, Math.max(1.25, ornament.size * 0.13), 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(109, 90, 64, .7)';
+    ctx.lineWidth = 0.95;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, ornament.thread);
     ctx.stroke();
 
-    if (kind === 'star') {
-      const color = starTones[Math.floor(rng() * starTones.length)];
-      ctx.beginPath();
-      for (let p = 0; p < 10; p++) {
-        const rr = p % 2 === 0 ? radius : radius * 0.43;
-        const angle = -Math.PI / 2 + (p * Math.PI) / 5;
-        const px = x + Math.cos(angle) * rr;
-        const py = y + Math.sin(angle) * rr;
-        if (p === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
+    drawHangingShape(ctx, ornament, palette, ornament.kind, time, reduced, entry);
+
+    if (!reduced && (ornament.kind === 'star' || ornament.kind === 'bauble')) {
+      const glint = 0.5 + 0.5 * Math.sin(time * ornament.speed * 1.7 + ornament.phase * 1.3);
+      if (glint > 0.62) {
+        const gx = ornament.kind === 'star' ? ornament.size * 0.3 : -ornament.size * 0.36;
+        const gy =
+          ornament.kind === 'star'
+            ? ornament.thread + ornament.size * 0.6
+            : ornament.thread + ornament.size * 0.9;
+        drawSparkle(
+          ctx,
+          gx,
+          gy,
+          ornament.size * (0.42 + glint * 0.14),
+          0.2,
+          '#fff8df',
+          entry * (glint - 0.62) * 2.3
+        );
       }
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.globalAlpha = 0.86;
-      ctx.fill();
-      ctx.globalAlpha = 0.56;
-      ctx.strokeStyle = 'rgba(129, 100, 64, .62)';
-      ctx.lineWidth = 0.75;
-      ctx.lineJoin = 'round';
-      ctx.stroke();
-    } else if (kind === 'berry') {
-      ctx.fillStyle = '#b97a72';
-      const berries = [
-        [-radius * 0.34, -radius * 0.08, radius * 0.52],
-        [radius * 0.34, -radius * 0.14, radius * 0.5],
-        [radius * 0.03, radius * 0.34, radius * 0.54]
-      ] as const;
-      for (const [dx, dy, br] of berries) {
-        ctx.beginPath();
-        ctx.arc(x + dx, y + dy, br, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255, 247, 232, .5)';
-        ctx.beginPath();
-        ctx.arc(x + dx - br * 0.28, y + dy - br * 0.32, br * 0.2, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = '#b97a72';
-      }
-    } else {
-      const tone = ballTones[Math.floor(rng() * ballTones.length)];
-      const shade = ctx.createRadialGradient(
-        x - radius * 0.32,
-        y - radius * 0.36,
-        radius * 0.08,
-        x,
-        y,
-        radius * 1.15
-      );
-      shade.addColorStop(0, tone.hi);
-      shade.addColorStop(0.46, tone.mid);
-      shade.addColorStop(1, tone.low);
-      ctx.globalAlpha = 0.88;
-      ctx.fillStyle = shade;
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, TAU);
-      ctx.fill();
-      ctx.globalAlpha = 0.46;
-      ctx.strokeStyle = 'rgba(104, 84, 57, .64)';
-      ctx.lineWidth = 0.75;
-      ctx.stroke();
-      ctx.globalAlpha = 0.48;
-      ctx.fillStyle = '#fffaf0';
-      ctx.beginPath();
-      ctx.ellipse(x - radius * 0.32, y - radius * 0.34, radius * 0.22, radius * 0.14, -0.55, 0, TAU);
-      ctx.fill();
     }
     ctx.restore();
   }
@@ -792,7 +1124,6 @@ function buildStaticLayer(plan: FinaleScenePlan): HTMLCanvasElement {
   ctx.translate(plan.frame.x, plan.frame.y);
   ctx.scale(plan.frame.scale, plan.frame.scale);
   drawTree(ctx, plan);
-  drawTreeTrinkets(ctx, plan);
   drawSnowDrift(ctx);
   ctx.restore();
   drawForeground(ctx, plan);
@@ -915,31 +1246,43 @@ function drawStar(
 function createSnow(plan: FinaleScenePlan): Snowflake[] {
   const rng = mulberry32(hashSeed(plan.seed ^ 0x0f1a2e));
   const ratio = Math.sqrt((plan.width * plan.height) / (1440 * 900));
-  const farCount = clamp(Math.round((plan.compact ? 20 : 50) * ratio), 14, 76);
+  const farCount = clamp(Math.round((plan.compact ? 32 : 96) * ratio), 20, 136);
   const flakes: Snowflake[] = [];
   for (let i = 0; i < farCount; i++) {
+    const peripheral = i < Math.round(farCount * 0.72);
+    const point = peripheral
+      ? pickAmbientPoint(rng, plan, true)
+      : { x: rng() * plan.width, y: rng() * plan.height };
     flakes.push({
-      x: rng() * plan.width,
-      y: rng() * plan.height,
+      x: point.x,
+      y: point.y,
       size: 0.65 + rng() * 1.45,
       speed: 7 + rng() * 17,
       sway: 8 + rng() * 25,
       swaySpeed: 0.13 + rng() * 0.24,
       phase: rng() * TAU,
-      alpha: 0.12 + rng() * 0.26
+      alpha: 0.13 + rng() * 0.27,
+      windFactor: peripheral && !plan.compact ? 0.2 + rng() * 0.16 : 1,
+      near: false
     });
   }
-  const nearCount = clamp(Math.round((plan.compact ? 5 : 12) * ratio), 4, 20);
+  const nearCount = clamp(Math.round((plan.compact ? 9 : 24) * ratio), 6, 34);
   for (let i = 0; i < nearCount; i++) {
+    const peripheral = i < Math.round(nearCount * 0.66);
+    const point = peripheral
+      ? pickAmbientPoint(rng, plan, true)
+      : { x: rng() * plan.width, y: rng() * plan.height };
     flakes.push({
-      x: rng() * plan.width,
-      y: rng() * plan.height,
+      x: point.x,
+      y: point.y,
       size: 1.4 + rng() * 2.1,
       speed: 22 + rng() * 30,
       sway: 16 + rng() * 34,
       swaySpeed: 0.22 + rng() * 0.3,
       phase: rng() * TAU,
-      alpha: 0.08 + rng() * 0.17
+      alpha: 0.09 + rng() * 0.18,
+      windFactor: peripheral && !plan.compact ? 0.3 + rng() * 0.2 : 1,
+      near: true
     });
   }
   return flakes;
@@ -1015,20 +1358,20 @@ function createSparkles(plan: FinaleScenePlan): Sparkle[] {
 
 function createPaperSnowflakes(plan: FinaleScenePlan): PaperSnowflake[] {
   const rng = mulberry32(hashSeed(plan.seed ^ 0x7c2df10b));
-  const count = plan.compact ? 5 : 14;
+  const count = plan.compact ? 9 : 24;
   return Array.from({ length: count }, () => {
-    const point = pickAmbientPoint(rng, plan, rng() < 0.74);
+    const point = pickAmbientPoint(rng, plan, rng() < 0.82);
     return {
       x: point.x,
       y: point.y,
-      size: (plan.compact ? 5.4 : 8) + rng() * (plan.compact ? 5.4 : 11.5),
+      size: (plan.compact ? 5.4 : 8) + rng() * (plan.compact ? 5.4 : 13),
       fall: 3 + rng() * 6.5,
       sway: 11 + rng() * 24,
       swaySpeed: 0.12 + rng() * 0.24,
       phase: rng() * TAU,
       rotation: rng() * TAU,
       spin: (rng() - 0.5) * 0.22,
-      alpha: 0.12 + rng() * 0.14,
+      alpha: 0.11 + rng() * 0.14,
       tone: rng() < 0.56 ? 0 : 1
     };
   });
@@ -1196,12 +1539,11 @@ export function createFinalePainter(
       ctx.save();
       ctx.translate(-shiftX * 0.42, -shiftY * 0.42);
       ctx.fillStyle = '#b3a58f';
-      for (let i = 0; i < flakes.length; i++) {
-        const flake = flakes[i];
-        if (i >= clamp(Math.round(flakes.length * 0.78), 12, 80)) break;
+      for (const flake of flakes) {
+        if (flake.near) continue;
         const cycleX = width + 72;
         const cycleY = height + 64;
-        const x = wrap(flake.x + Math.sin(time * flake.swaySpeed + flake.phase) * flake.sway + time * wind, cycleX) - 36;
+        const x = wrap(flake.x + Math.sin(time * flake.swaySpeed + flake.phase) * flake.sway + time * wind * flake.windFactor, cycleX) - 36;
         const y = wrap(flake.y + time * flake.speed, cycleY) - 32;
         ctx.globalAlpha = flake.alpha * (0.76 + 0.24 * Math.sin(time * flake.swaySpeed * 1.6 + flake.phase));
         ctx.beginPath();
@@ -1325,18 +1667,24 @@ export function createFinalePainter(
       }
       ctx.restore();
 
+      // 动态挂饰压在灯光之上、顶星之下：星、球、铃、水滴与雪花在小枝下摆荡
+      ctx.save();
+      ctx.translate(frame.x + shiftX * 1.08, frame.y + shiftY * 1.08);
+      ctx.scale(frame.scale, frame.scale);
+      drawHangingOrnaments(ctx, plan, time, reduced ? 10 : entryElapsed, reduced);
+      ctx.restore();
+
       drawStar(ctx, plan, time, entryElapsed, reduced, shiftX, shiftY, starHalo);
 
       // 近处稍大的雪片压在最前，略带视差
       ctx.save();
       ctx.translate(-shiftX * 0.82, -shiftY * 0.82);
       ctx.fillStyle = '#a39783';
-      const nearStart = clamp(Math.round(flakes.length * 0.78), 12, 80);
-      for (let i = nearStart; i < flakes.length; i++) {
-        const flake = flakes[i];
+      for (const flake of flakes) {
+        if (!flake.near) continue;
         const cycleX = width + 120;
         const cycleY = height + 80;
-        const x = wrap(flake.x + Math.sin(time * flake.swaySpeed + flake.phase) * flake.sway + time * wind * 1.65, cycleX) - 60;
+        const x = wrap(flake.x + Math.sin(time * flake.swaySpeed + flake.phase) * flake.sway + time * wind * 1.65 * flake.windFactor, cycleX) - 60;
         const y = wrap(flake.y + time * flake.speed, cycleY) - 40;
         ctx.globalAlpha = flake.alpha * (0.82 + 0.18 * Math.sin(time * flake.swaySpeed + flake.phase));
         ctx.beginPath();

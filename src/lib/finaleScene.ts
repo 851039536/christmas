@@ -77,6 +77,26 @@ export interface FinaleWishTag {
   tone: FinaleLocketTone;
 }
 
+export type FinaleHangingKind = 'star' | 'bauble' | 'bell' | 'drop' | 'snow';
+export type FinaleHangingTone = 'gold' | 'berry' | 'sage' | 'ivory';
+
+export interface FinaleHangingOrnament {
+  /** 设计坐标：挂点、垂下的细线长度与挂饰半径 */
+  x: number;
+  y: number;
+  thread: number;
+  size: number;
+  kind: FinaleHangingKind;
+  tone: FinaleHangingTone;
+  /** 起摆角（度）；入场时会先大摆几下再回到这个幅度 */
+  amplitude: number;
+  /** 角速度（弧度 / 秒） */
+  speed: number;
+  phase: number;
+  /** 彩球纹样：0 素面 / 1 缎带 / 2 点雪 */
+  pattern: number;
+}
+
 export interface FinaleScenePlan {
   width: number;
   height: number;
@@ -86,6 +106,7 @@ export interface FinaleScenePlan {
   star: FinaleStar;
   photoAnchors: FinalePhotoAnchor[];
   wishTags: FinaleWishTag[];
+  hangingOrnaments: FinaleHangingOrnament[];
   lights: FinaleLight[];
 }
 
@@ -94,6 +115,7 @@ const LOCKET_SALT = 0x7a3c91e5;
 const LIGHT_SALT = 0x2f7d4c63;
 const SHAPE_SALT = 0x0dd5a831;
 const WISH_SALT = 0x6b1e4a77;
+const HANGING_SALT = 0x4b1c9e73;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
@@ -139,6 +161,50 @@ const WISH_SLOTS = [
   { x: 650, y: 985 }
 ] as const;
 const WISH_WORDS = ['平安', '喜乐', '如愿', '常安', '顺遂', '胜意', '欢愉', '团圆'] as const;
+
+const HANGING_HERO_SLOTS = [
+  { x: 449, y: 214, kind: 'star', size: 14, thread: 30, amplitude: 16 },
+  { x: 566, y: 232, kind: 'bauble', size: 10, thread: 30, amplitude: 13 },
+  { x: 318, y: 402, kind: 'bell', size: 10.5, thread: 34, amplitude: 15 },
+  { x: 688, y: 438, kind: 'snow', size: 10, thread: 32, amplitude: 12 },
+  { x: 270, y: 570, kind: 'star', size: 14.5, thread: 34, amplitude: 17 },
+  { x: 813, y: 600, kind: 'drop', size: 8.5, thread: 32, amplitude: 13 },
+  { x: 356, y: 618, kind: 'bauble', size: 9.5, thread: 32, amplitude: 14 },
+  { x: 620, y: 612, kind: 'star', size: 12, thread: 30, amplitude: 15 },
+  { x: 190, y: 760, kind: 'bell', size: 11, thread: 36, amplitude: 15 },
+  { x: 810, y: 772, kind: 'bauble', size: 10.5, thread: 34, amplitude: 13 },
+  { x: 335, y: 886, kind: 'snow', size: 10.5, thread: 32, amplitude: 12 },
+  { x: 592, y: 885, kind: 'star', size: 13, thread: 32, amplitude: 15 }
+] as const satisfies readonly {
+  x: number;
+  y: number;
+  kind: FinaleHangingKind;
+  size: number;
+  thread: number;
+  amplitude: number;
+}[];
+
+const HANGING_FILLER_SLOTS = [
+  { x: 505, y: 385, kind: 'drop', size: 6.5, thread: 26, amplitude: 10 },
+  { x: 565, y: 480, kind: 'bauble', size: 7, thread: 26, amplitude: 11 },
+  { x: 380, y: 500, kind: 'bell', size: 7, thread: 26, amplitude: 12 },
+  { x: 735, y: 505, kind: 'drop', size: 6, thread: 26, amplitude: 10 },
+  { x: 450, y: 565, kind: 'bell', size: 7, thread: 24, amplitude: 12 },
+  { x: 750, y: 660, kind: 'drop', size: 6.5, thread: 24, amplitude: 11 },
+  { x: 500, y: 720, kind: 'snow', size: 7, thread: 26, amplitude: 10 },
+  { x: 665, y: 780, kind: 'star', size: 7.5, thread: 24, amplitude: 13 },
+  { x: 420, y: 870, kind: 'bauble', size: 7, thread: 24, amplitude: 12 },
+  { x: 555, y: 830, kind: 'bell', size: 6.5, thread: 22, amplitude: 11 },
+  { x: 395, y: 1010, kind: 'drop', size: 6.5, thread: 24, amplitude: 11 },
+  { x: 700, y: 1025, kind: 'bauble', size: 7, thread: 24, amplitude: 12 }
+] as const satisfies readonly {
+  x: number;
+  y: number;
+  kind: FinaleHangingKind;
+  size: number;
+  thread: number;
+  amplitude: number;
+}[];
 
 /** 视口足够窄或矮时，照片吊坠减到五枚、树枝也画得疏一些。 */
 export function isCompactFinale(width: number, height: number): boolean {
@@ -308,6 +374,54 @@ function planWishTags(seed: number, frame: FinaleFrame, compact: boolean): Final
   });
 }
 
+function planHangingOrnaments(seed: number, compact: boolean): FinaleHangingOrnament[] {
+  const rng = mulberry32(hashSeed(seed ^ HANGING_SALT));
+  const heroSlots = compact ? HANGING_HERO_SLOTS.slice(0, 10) : HANGING_HERO_SLOTS;
+  const fillerSlots = compact ? HANGING_FILLER_SLOTS.slice(0, 2) : HANGING_FILLER_SLOTS;
+  const slots = [...heroSlots, ...fillerSlots];
+  const tones = shuffle(rng, [
+    'gold',
+    'gold',
+    'gold',
+    'gold',
+    'gold',
+    'gold',
+    'berry',
+    'berry',
+    'berry',
+    'berry',
+    'sage',
+    'sage',
+    'sage',
+    'sage',
+    'sage',
+    'sage',
+    'ivory',
+    'ivory',
+    'ivory',
+    'ivory',
+    'gold',
+    'berry',
+    'sage',
+    'ivory'
+  ] as const satisfies readonly FinaleHangingTone[]);
+  const widthFactor = compact ? 1.48 : 1.28;
+  const lengthFactor = compact ? 1.22 : 1.12;
+
+  return slots.map((slot, index) => ({
+    x: round2(slot.x + (rng() - 0.5) * 6),
+    y: round2(slot.y + (rng() - 0.5) * 5),
+    thread: round2(slot.thread * lengthFactor + (rng() - 0.5) * 4),
+    size: round2(slot.size * widthFactor),
+    kind: slot.kind,
+    tone: tones[index],
+    amplitude: round2(slot.amplitude * (1 + rng() * 0.12)),
+    speed: round2(0.88 + rng() * 0.5),
+    phase: round2(rng() * TAU),
+    pattern: Math.floor(rng() * 3)
+  }));
+}
+
 /** 种子 + 视口 → 树的落位、顶星、相册吊坠和树灯。 */
 export function planFinaleScene(
   seed: number,
@@ -333,6 +447,7 @@ export function planFinaleScene(
     star,
     photoAnchors: planPhotoAnchors(seed, frame, w, h, compact, photoCount),
     wishTags: planWishTags(seed, frame, compact),
+    hangingOrnaments: planHangingOrnaments(seed, compact),
     lights: planLights(seed, compact)
   };
 }
