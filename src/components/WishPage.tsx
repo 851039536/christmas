@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, RefObject } from 'react';
+import type { ChangeEvent } from 'react';
 import { SEASONS } from '../config';
 import { dayInfo } from '../lib/calendar';
-import {
-  applySurfaceTheme,
-  setPageTitle,
-  themeForMonth
-} from '../lib/pageTheme';
+import { setPageTitle } from '../lib/pageTheme';
 import { STATIC_PHOTOS } from '../lib/photos';
 import { hashSeed, mulberry32 } from '../lib/random';
 import { cssVars } from '../lib/styles';
@@ -32,7 +28,6 @@ import { ScrollProgress } from './ScrollProgress';
 
 interface Props {
   active: boolean;
-  pageRef: RefObject<HTMLDivElement | null>;
 }
 
 const STORAGE_KEY = 'seasonal-card:wish-draft:v1';
@@ -118,10 +113,8 @@ function copyToClipboard(text: string): Promise<boolean> {
 }
 
 /** 祝福卡制作页：挑季节 / 主景 / 照片、写祝福语与落款，实时预览并可复制分享 */
-export function WishPage({ active, pageRef }: Props) {
-  const rootRef = useRef<HTMLDivElement>(null);
+export function WishPage({ active }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const today = useMemo(() => dayInfo(), []);
   const [draft, setDraft] = useState<WishDraft>(() => loadDraft());
   const [runId, setRunId] = useState(0);
   const [copyState, setCopyState] = useState<CopyState>('idle');
@@ -141,12 +134,10 @@ export function WishPage({ active, pageRef }: Props) {
     return map;
   }, [draft.season]);
 
-  // 页面纸面跟随今天的季节；页签标题只在活动页写入
+  // 页签标题只在活动页写入；纸面主题由 App 按路由统一给出
   useLayoutEffect(() => {
-    const page = rootRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
-    if (page) applySurfaceTheme(page, themeForMonth(today.year, today.month, today));
     if (active) setPageTitle(['祝福卡']);
-  }, [active, pageRef, today]);
+  }, [active]);
 
   // 草稿写入本地存储，下次打开还能接着改
   useEffect(() => {
@@ -213,7 +204,7 @@ export function WishPage({ active, pageRef }: Props) {
   }, [draft]);
 
   return (
-    <div className="wishpage" ref={rootRef}>
+    <div className="wishpage">
       <ScrollProgress />
       <header className="wish__head">
         <a className="wish__back" href="#/">

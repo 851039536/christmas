@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { RefObject } from 'react';
 import { PHOTO_SWAP, SEASONS } from '../config';
 import { buildDayPlan, wavePhotos } from '../lib/daily';
 import { holidayOf } from '../lib/holidays';
-import { applySurfaceTheme, setPageTitle, themeForDay } from '../lib/pageTheme';
+import { setPageTitle } from '../lib/pageTheme';
 import { pickPhotoPool, stepPhotoDay } from '../lib/photoDates';
 import { PHOTO_BY_DAY, PHOTO_DAY_LIST, STATIC_PHOTOS } from '../lib/photos';
 import type { DayInfo } from '../types';
@@ -28,8 +27,6 @@ interface Props {
   pinnedKey?: string;
   /** 是否为当前活动页面：只有活动页可以写页签标题 */
   active: boolean;
-  /** App 的页面容器：主题写到这一层自己的 .page 上，不再写 body */
-  pageRef: RefObject<HTMLDivElement | null>;
   /** 重播时通知 App 退出「到达态」，让完整入场动画重新生效 */
   onReplay?: () => void;
 }
@@ -37,7 +34,7 @@ interface Props {
 /** resize 防抖：量完主景与页眉页脚再算布局 */
 const RESIZE_DEBOUNCE_MS = 160;
 
-export function CardPage({ pinnedKey, active, pageRef, onReplay }: Props) {
+export function CardPage({ pinnedKey, active, onReplay }: Props) {
   const day = useDayInfo(pinnedKey);
   const isPinned = Boolean(pinnedKey);
   // 冬季走多幕圣诞故事（照片嵌入主景）；春夏秋保持单页与浮动相框
@@ -48,7 +45,6 @@ export function CardPage({ pinnedKey, active, pageRef, onReplay }: Props) {
         day={day}
         isPinned={isPinned}
         active={active}
-        pageRef={pageRef}
         onReplay={onReplay}
       />
     );
@@ -59,7 +55,6 @@ export function CardPage({ pinnedKey, active, pageRef, onReplay }: Props) {
       day={day}
       isPinned={isPinned}
       active={active}
-      pageRef={pageRef}
       onReplay={onReplay}
     />
   );
@@ -69,13 +64,11 @@ function CardView({
   day,
   isPinned,
   active,
-  pageRef,
   onReplay
 }: {
   day: DayInfo;
   isPinned: boolean;
   active: boolean;
-  pageRef: RefObject<HTMLDivElement | null>;
   onReplay?: (() => void) | undefined;
 }) {
   const theme = SEASONS[day.season];
@@ -125,15 +118,12 @@ function CardView({
 
   useBodyLive(runId);
 
-  // 主题写到本卡所在的 .page 图层上：用本卡自己的页眉节点向上找，避免依赖父层 ref 的挂载顺序
+  // 页签标题只在活动页写入；纸面主题由 App 按路由统一给出
   useLayoutEffect(() => {
-    const page = headRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
-    if (!page) return;
-    applySurfaceTheme(page, themeForDay(day));
     if (active) {
       setPageTitle(isPinned ? [title, day.key] : [title, sub]);
     }
-  }, [active, day, isPinned, pageRef, title, sub]);
+  }, [active, day, isPinned, title, sub]);
 
   // 页内照片轮换：图池里还有没露过面的照片时才轮；后台标签页跳过这一轮
   useEffect(() => {

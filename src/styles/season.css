@@ -1,11 +1,11 @@
 /* ==========================================================
    四季主题：配色 / 日期行 / 照片管理入口
    纸面色调用页面图层上的 data-season 变量 + 多层渐变实现；
-   每个 .page / .page-veil 各自持有一份，换页时旧页不会被新页染色
+   每个 .page / .page-motion 各自持有一份，换页时旧页不会被新页染色
    ========================================================== */
 
 .page[data-season="spring"],
-.page-veil[data-season="spring"] {
+.page-motion[data-season="spring"] {
   --paper: #fbf7f1;
   --paper-hi: #fffdf9;
   --paper-2: #f2eae0;
@@ -18,7 +18,7 @@
   --glow: rgba(255, 245, 246, .75);
 }
 .page[data-season="summer"],
-.page-veil[data-season="summer"] {
+.page-motion[data-season="summer"] {
   --paper: #f6f7f2;
   --paper-hi: #fdfefa;
   --paper-2: #e9eeea;
@@ -31,7 +31,7 @@
   --glow: rgba(240, 252, 250, .6);
 }
 .page[data-season="autumn"],
-.page-veil[data-season="autumn"] {
+.page-motion[data-season="autumn"] {
   --paper: #f8f3e9;
   --paper-hi: #fffcf5;
   --paper-2: #efe4d3;
@@ -44,7 +44,7 @@
   --glow: rgba(255, 248, 236, .7);
 }
 .page[data-season="winter"],
-.page-veil[data-season="winter"] {
+.page-motion[data-season="winter"] {
   --paper: #f7f4ee;
   --paper-hi: #fffdf8;
   --paper-2: #efeae1;
@@ -58,8 +58,8 @@
 }
 
 .page[data-season],
-.page-veil[data-season] {
-  background:
+.page-motion[data-season] {
+  --surface-bg:
     /* 暗角：强度随日期 */
     radial-gradient(130% 110% at 50% 42%,
       rgba(0, 0, 0, 0) 55%,

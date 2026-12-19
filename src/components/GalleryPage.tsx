@@ -1,8 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { RefObject } from 'react';
 import { SEASONS } from '../config';
 import { dayInfo, pad2 } from '../lib/calendar';
-import { applySurfaceTheme, setPageTitle, themeForMonth } from '../lib/pageTheme';
+import { setPageTitle } from '../lib/pageTheme';
 import { STATIC_PHOTOS } from '../lib/photos';
 import { hashSeed } from '../lib/random';
 import { winterPhotoSlotCount } from '../lib/scenePhotoSlots';
@@ -17,11 +16,9 @@ interface Props {
   season?: Season | undefined;
   /** 是否为当前活动页面：只有活动页可以写页签标题 */
   active: boolean;
-  pageRef: RefObject<HTMLDivElement | null>;
 }
 
 const SEASON_ORDER: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
-const SEASON_MONTH: Record<Season, number> = { spring: 4, summer: 7, autumn: 10, winter: 12 };
 const SEASON_SALT: Record<Season, number> = {
   spring: 0x11a3,
   summer: 0x22b7,
@@ -101,7 +98,7 @@ function GalleryCard({
 }
 
 /** 四季图鉴：按季节展示每季 8 幅手绘主景，点卡片换构体重播描线 */
-export function GalleryPage({ season, active, pageRef }: Props) {
+export function GalleryPage({ season, active }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const today = useMemo(() => dayInfo(), []);
   const currentSeason: Season = season ?? today.season;
@@ -112,14 +109,10 @@ export function GalleryPage({ season, active, pageRef }: Props) {
   const [bumps, setBumps] = useState<Partial<Record<SceneId, number>>>({});
   useBodyLive(runId);
 
-  // 页面主题跟随所选的季节；页签标题只在活动页写入
+  // 页签标题只在活动页写入；纸面主题由 App 按路由统一给出
   useLayoutEffect(() => {
-    const page = rootRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
-    if (page) {
-      applySurfaceTheme(page, themeForMonth(today.year, SEASON_MONTH[currentSeason], today));
-    }
     if (active) setPageTitle(['四季图鉴', `${theme.name} · ${theme.en}`]);
-  }, [active, currentSeason, pageRef, theme.en, theme.name, today]);
+  }, [active, theme.en, theme.name]);
 
   // 切换季节回到页面顶部
   useLayoutEffect(() => {

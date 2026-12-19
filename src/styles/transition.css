@@ -1,20 +1,20 @@
 /* ==========================================================
-   页面层与纸幕交接
-   同一时刻只挂一个页面：先用目标纸色的纸幕盖住，在幕后换页，再揭开。
-   不再叠加两页透明交叉淡入，也不再缩放整页（避免测量偏移与双 Canvas 同跑）。
-   `--` = 页面类型（card / days / upload），`is-` = 过渡状态（进 / 候场 / 到达态）。
-   时长由 App 按 config.ts 的 PAGE_TRANSITION 写到根元素上，这里只读变量。
+   页面层与随机换页交接
+   同一时刻只挂一个真实页面：目标纸色的动效层盖满并绘制稳定后，
+   在幕后换页，再由动效层退场露出已经完整的页面（不再叠加页面淡入）。
+   时长由 config.ts 的 PAGE_MOTION 写成 --motion-cover / --motion-reveal；
+   CSS 动画的结束事件推进 JS 状态，定时器只兜底。
    ========================================================== */
 :root {
-  --veil-cover: .15s;
-  --veil-reveal: .23s;
-  --page-enter: .26s;
+  --neutral-paper: radial-gradient(120% 80% at 50% 30%, var(--paper-hi, #fffdf8) 0%, var(--paper, #f7f4ee) 42%, var(--paper-2, #efeae1) 100%);
 }
 
+/* 页面与各种形状的纸片共用同一份纸面配方；季节在 season.css 里给 --surface-bg */
 .page,
-.page-veil {
-  /* 中性纸面兜底：上传页与上传纸幕没有 data-season，用这一层 */
-  background: radial-gradient(120% 80% at 50% 30%, var(--paper-hi, #fffdf8) 0%, var(--paper, #f7f4ee) 42%, var(--paper-2, #efeae1) 100%);
+.page-motion__paper,
+.page-motion[data-motion="shutters"]::before,
+.page-motion[data-motion="shutters"]::after {
+  background: var(--surface-bg, var(--neutral-paper));
 }
 
 .page {
@@ -50,88 +50,156 @@
   overscroll-behavior: contain;
 }
 
-/* 幕后换页后，新页在纸幕下淡入；只动透明度，不动 transform，避免照片量测被平移/缩放带偏 */
-.page.is-arriving {
-  animation: pageEnter var(--page-enter) var(--ease) both;
-}
-@keyframes pageEnter {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* 纸幕：覆盖时升到不透明，换页完成后揭开；正中一枚极淡的菱形与细线作为交接纹饰 */
-.page-veil {
+/* ---------- 交接层 ----------
+   透明根节点只负责主题变量、形状与事件；真正盖住视口的是纸张与伪元素。
+   时钟子元素没有视觉变化，只提供与覆盖动画同时开始、同时结束的 animationend。 */
+.page-motion {
   position: fixed;
   inset: 0;
   z-index: 8;
+  overflow: hidden;
   pointer-events: auto;
 }
-.page-veil::before {
-  content: "";
+.page-motion__clock {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(180px, 40vw);
+  top: 0;
+  left: 0;
+  width: 1px;
   height: 1px;
-  transform: translate(-50%, -50%);
-  background: linear-gradient(90deg, transparent, var(--gold), transparent);
-  opacity: .42;
-  animation: veilLine var(--veil-cover, .15s) var(--ease) both;
+  opacity: 0;
+  pointer-events: none;
 }
-.page-veil::after {
+.page-motion[data-phase="covering"] .page-motion__clock {
+  animation: motionCoverClock var(--motion-cover) linear both;
+}
+.page-motion[data-phase="revealing"] .page-motion__clock {
+  animation: motionRevealClock var(--motion-reveal) linear both;
+}
+@keyframes motionCoverClock {
+  from { opacity: 0; }
+  to { opacity: 0; }
+}
+@keyframes motionRevealClock {
+  from { opacity: 0; }
+  to { opacity: 0; }
+}
+
+.page-motion__paper {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+/* 纸幕：目标纸色轻轻覆上，再从同一色退开 */
+.page-motion[data-motion="veil"][data-phase="covering"] .page-motion__paper {
+  animation: motionVeilIn var(--motion-cover) cubic-bezier(.4, 0, .2, 1) both;
+}
+.page-motion[data-motion="veil"][data-phase="revealing"] .page-motion__paper {
+  animation: motionVeilOut var(--motion-reveal) cubic-bezier(.22, .9, .28, 1) both;
+}
+@keyframes motionVeilIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes motionVeilOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* 合页：上下两张纸向中线合拢，覆盖后再向两侧打开；中线重叠几像素防止露缝 */
+.page-motion[data-motion="shutters"] .page-motion__paper {
+  display: none;
+}
+.page-motion[data-motion="shutters"]::before,
+.page-motion[data-motion="shutters"]::after {
   content: "";
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  margin: -3.5px 0 0 -3.5px;
-  transform: rotate(45deg);
-  background: var(--gold);
-  opacity: .82;
-  box-shadow: 0 0 0 4px var(--paper-hi), 0 0 18px rgba(178, 145, 90, .35);
-  animation: veilMark var(--veil-cover, .15s) var(--ease) both;
+  left: 0;
+  right: 0;
+  height: calc(50% + 2px);
 }
-@keyframes veilLine {
-  from { opacity: 0; transform: translate(-50%, -50%) scaleX(.2); }
-  70% { opacity: .5; transform: translate(-50%, -50%) scaleX(1.08); }
-  to { opacity: .42; transform: translate(-50%, -50%) scaleX(1); }
+.page-motion[data-motion="shutters"]::before {
+  top: 0;
+  transform: translate3d(0, -102%, 0);
 }
-@keyframes veilMark {
-  from { opacity: 0; transform: rotate(45deg) scale(.2); }
-  65% { opacity: .92; transform: rotate(45deg) scale(1.16); }
-  to { opacity: .82; transform: rotate(45deg) scale(1); }
+.page-motion[data-motion="shutters"]::after {
+  bottom: 0;
+  transform: translate3d(0, 102%, 0);
 }
-.page-veil.is-cover {
-  animation: veilCover var(--veil-cover) cubic-bezier(.4, 0, .4, 1) both;
+.page-motion[data-motion="shutters"][data-phase="covering"]::before {
+  animation: motionShutterTopIn var(--motion-cover) cubic-bezier(.4, 0, .2, 1) both;
 }
-.page-veil.is-reveal {
-  animation: veilReveal var(--veil-reveal) var(--ease) both;
+.page-motion[data-motion="shutters"][data-phase="covering"]::after {
+  animation: motionShutterBottomIn var(--motion-cover) cubic-bezier(.4, 0, .2, 1) both;
 }
-@keyframes veilCover {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.page-motion[data-motion="shutters"][data-phase="revealing"]::before {
+  animation: motionShutterTopOut var(--motion-reveal) cubic-bezier(.22, .9, .28, 1) both;
 }
-@keyframes veilReveal {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
+.page-motion[data-motion="shutters"][data-phase="revealing"]::after {
+  animation: motionShutterBottomOut var(--motion-reveal) cubic-bezier(.22, .9, .28, 1) both;
+}
+@keyframes motionShutterTopIn {
+  from { transform: translate3d(0, -102%, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes motionShutterBottomIn {
+  from { transform: translate3d(0, 102%, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes motionShutterTopOut {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -102%, 0); }
+}
+@keyframes motionShutterBottomOut {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, 102%, 0); }
+}
+
+/* 斜裁：一张放大的斜纸页横掠画面，盖满后才换页并继续滑出 */
+.page-motion[data-motion="sweep"] .page-motion__paper {
+  inset: auto;
+  left: -60vw;
+  top: -10vh;
+  width: 220vw;
+  height: 120vh;
+}
+.page-motion[data-motion="sweep"][data-phase="covering"] .page-motion__paper {
+  animation: motionSweepIn var(--motion-cover) cubic-bezier(.4, 0, .2, 1) both;
+}
+.page-motion[data-motion="sweep"][data-phase="revealing"] .page-motion__paper {
+  animation: motionSweepOut var(--motion-reveal) cubic-bezier(.22, .9, .28, 1) both;
+}
+@keyframes motionSweepIn {
+  from { transform: translate3d(-85%, 0, 0) skewX(-7deg); }
+  to { transform: translate3d(0, 0, 0) skewX(-7deg); }
+}
+@keyframes motionSweepOut {
+  from { transform: translate3d(0, 0, 0) skewX(-7deg); }
+  to { transform: translate3d(85%, 0, 0) skewX(-7deg); }
+}
+
+/* 纸灯：目标纸色的圆形从视口中心铺开，盖满后再向中心收拢 */
+.page-motion[data-motion="iris"] .page-motion__paper {
+  clip-path: circle(75vmax at 50% 50%);
+}
+.page-motion[data-motion="iris"][data-phase="covering"] .page-motion__paper {
+  animation: motionIrisIn var(--motion-cover) cubic-bezier(.4, 0, .2, 1) both;
+}
+.page-motion[data-motion="iris"][data-phase="revealing"] .page-motion__paper {
+  animation: motionIrisOut var(--motion-reveal) cubic-bezier(.22, .9, .28, 1) both;
+}
+@keyframes motionIrisIn {
+  from { clip-path: circle(0vmax at 50% 50%); }
+  to { clip-path: circle(75vmax at 50% 50%); }
+}
+@keyframes motionIrisOut {
+  from { clip-path: circle(75vmax at 50% 50%); }
+  to { clip-path: circle(0vmax at 50% 50%); }
 }
 
 /* ---------- 到达态：经换页进入贺卡时不重放完整入场 ----------
    首次打开与「重播」不带 .is-arrival，仍按原有时间轴逐字 / 描线 / 弹入；
-   经纸幕到达时，页眉、主景、照片直接接近终态，只保留轻量的淡入与持续微动画。 */
+   经交接到达时，页眉、主景、照片直接接近终态，只保留轻量的淡入与持续微动画。 */
 .page.is-arrival .masthead h1 span,
 .page.is-arrival .masthead__orn,
 .page.is-arrival .masthead__sub,
@@ -172,24 +240,17 @@
   pointer-events: auto;
 }
 @keyframes arrivalFade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page.is-arriving,
-  .page-veil.is-cover,
-  .page-veil.is-reveal,
-  .page-veil::before,
-  .page-veil::after {
+  .page-motion,
+  .page-motion::before,
+  .page-motion::after,
+  .page-motion__paper,
+  .page-motion__clock {
     animation: none !important;
-  }
-  .page.is-arriving {
-    opacity: 1;
   }
   .page.is-arrival .wish,
   .page.is-arrival .frames .frame {

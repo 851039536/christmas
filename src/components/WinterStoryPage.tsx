@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { SEASONS, STORY, TREE_FINALE, WIDE_BP } from '../config';
 import { buildDayPlan } from '../lib/daily';
 import { holidayOf } from '../lib/holidays';
-import { applySurfaceTheme, setPageTitle, themeForDay } from '../lib/pageTheme';
+import { setPageTitle } from '../lib/pageTheme';
 import { pickPhotoPool, stepPhotoDay } from '../lib/photoDates';
 import { PHOTO_BY_DAY, PHOTO_DAY_LIST, STATIC_PHOTOS } from '../lib/photos';
 import { snowflakePath } from '../lib/sceneKit';
@@ -30,7 +30,6 @@ interface Props {
   isPinned: boolean;
   /** 是否为当前活动页面：只有活动页可以写页签标题与响应键盘 */
   active: boolean;
-  pageRef: RefObject<HTMLDivElement | null>;
   onReplay?: (() => void) | undefined;
 }
 
@@ -122,7 +121,7 @@ function ActGlyph({ index }: { index: number }) {
  * 每幕是一套冬季 SVG 主景，照片直接嵌在场景槽位里；
  * 第 8 幕之后进入全屏终章，由「再看一遍」回到第一幕并换一批照片。
  */
-export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Props) {
+export function WinterStoryPage({ day, isPinned, active, onReplay }: Props) {
   const theme = SEASONS.winter;
   const holiday = holidayOf(day);
   const { pool, hasReal } = useMemo(
@@ -194,13 +193,10 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
   const sub = holiday?.heading?.sub ?? theme.sub;
 
   useLayoutEffect(() => {
-    const page = headRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
-    if (!page) return;
-    applySurfaceTheme(page, themeForDay(day));
     if (active) {
       setPageTitle(isPinned ? [title, day.key] : [title, sub]);
     }
-  }, [active, day, isPinned, pageRef, title, sub]);
+  }, [active, day, isPinned, title, sub]);
 
   const goNext = useCallback(() => {
     setStepDir('next');

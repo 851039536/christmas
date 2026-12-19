@@ -1,14 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { RefObject } from 'react';
 import { CONFIG } from '../config';
-import { applySurfaceTheme, NEUTRAL_THEME, setPageTitle } from '../lib/pageTheme';
+import { setPageTitle } from '../lib/pageTheme';
 import { groupPhotosByDay } from '../lib/photoDates';
 import { PHOTO_META, STATIC_PHOTOS } from '../lib/photos';
 import type { PhotoSource } from '../types';
 
 interface Props {
   active: boolean;
-  pageRef: RefObject<HTMLDivElement | null>;
 }
 
 interface PendingFile {
@@ -70,14 +68,13 @@ async function readApiError(response: Response, fallback: string): Promise<strin
 }
 
 /** 整理相册页：开发模式可添加/移除照片，静态部署后只读 */
-export function UploadPage({ active, pageRef }: Props) {
+export function UploadPage({ active }: Props) {
   const isDev = import.meta.env.DEV;
   const [pending, setPending] = useState<PendingFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [isDragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
   const pendingRef = useRef<PendingFile[]>([]);
   /** 离开页面时中断进行中的上传 / 删除请求，避免卸载后再 setState */
   const abortRef = useRef<AbortController | null>(null);
@@ -100,11 +97,8 @@ export function UploadPage({ active, pageRef }: Props) {
   }, []);
 
   useLayoutEffect(() => {
-    // 整理页不属于任何季节：给自己这一层中性纸面主题，不碰其它图层
-    const page = rootRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
-    if (page) applySurfaceTheme(page, NEUTRAL_THEME);
     if (active) setPageTitle(['整理相册']);
-  }, [active, pageRef]);
+  }, [active]);
 
   useEffect(
     () => () => {
@@ -246,7 +240,7 @@ export function UploadPage({ active, pageRef }: Props) {
   };
 
   return (
-    <div className="upload" ref={rootRef}>
+    <div className="upload">
       <header className="upload__head">
         <a className="upload__back" href="#/">
           ← 回到相册

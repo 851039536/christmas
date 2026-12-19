@@ -1,8 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import type { RefObject } from 'react';
 import { SEASONS } from '../config';
-import { dayInfo } from '../lib/calendar';
-import { applySurfaceTheme, setPageTitle, themeForMonth } from '../lib/pageTheme';
+import { setPageTitle } from '../lib/pageTheme';
 import { STATIC_PHOTOS } from '../lib/photos';
 import { cssVars } from '../lib/styles';
 import { SEASON_ORDER } from '../lib/wishCard';
@@ -11,7 +9,6 @@ import { ScrollProgress } from './ScrollProgress';
 
 interface Props {
   active: boolean;
-  pageRef: RefObject<HTMLDivElement | null>;
 }
 
 const GUIDE_ITEMS: ReadonlyArray<{
@@ -19,6 +16,15 @@ const GUIDE_ITEMS: ReadonlyArray<{
   tag: string;
   points: string[];
 }> = [
+  {
+    title: '换页交接',
+    tag: '跨页导航',
+    points: [
+      '打开另一页时会从纸幕、合页、斜裁、纸灯四种纸艺形态中随机选一种，不会连续重复。',
+      '目标页的纸色先盖满画面，新页在幕后完整绘制后再揭开；途中再次导航会以最新目的地为准，过时的页面不抢焦点也不播报。',
+      '四季图鉴内切换季节、年度概览内切换年份与月历翻月仍原地完成，不触发随机交接。'
+    ]
+  },
   {
     title: '冬季圣诞故事',
     tag: '#/ 与 #/day/…',
@@ -42,7 +48,7 @@ const GUIDE_ITEMS: ReadonlyArray<{
     title: '四季图鉴',
     tag: '#/scenes[/季节]',
     points: [
-      '春 / 夏 / 秋 / 冬四个标签原地切换，不触发换页纸幕，页面纸色与主题色跟着季节变化。',
+      '春 / 夏 / 秋 / 冬四个标签原地切换，不触发整页交接层，页面纸色与主题色跟着季节变化。',
       '点任意一张卡片会换一个构图并重播该卡的描线与装饰，顶部「重播全部描线」重播整页。',
       '冬季卡片直接用图库照片填入场景槽位，能提前看到照片嵌入主景的效果。'
     ]
@@ -77,9 +83,8 @@ const PAGE_MAP: ReadonlyArray<{ href: string; name: string; desc: string }> = [
 ];
 
 /** 关于与玩法：四季说明、玩法指南、快捷键、照片与无障碍说明、页面地图 */
-export function AboutPage({ active, pageRef }: Props) {
+export function AboutPage({ active }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const today = useMemo(() => dayInfo(), []);
   const prefersReduced = useReducedMotion();
   const sceneCount = useMemo(
     () => SEASON_ORDER.reduce((sum, season) => sum + SEASONS[season].sceneIds.length, 0),
@@ -87,10 +92,8 @@ export function AboutPage({ active, pageRef }: Props) {
   );
 
   useLayoutEffect(() => {
-    const page = rootRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
-    if (page) applySurfaceTheme(page, themeForMonth(today.year, today.month, today));
     if (active) setPageTitle(['关于与玩法']);
-  }, [active, pageRef, today]);
+  }, [active]);
 
   // 滚动显现：与时光轴一致的 IntersectionObserver 做法
   useEffect(() => {
@@ -292,11 +295,12 @@ export function AboutPage({ active, pageRef }: Props) {
         <div className="about__a11y" data-reveal>
           <p>
             所有页面都能用键盘完成浏览：焦点有明显的金色描边，灯箱会锁定滚动并把焦点留在弹层内，
-            关闭后把焦点还给触发它的卡片；故事翻幕、灯箱翻页与相册切换都会通过读屏区域播报当前状态。
+            关闭后把焦点还给触发它的卡片；故事翻幕、灯箱翻页与相册切换都会通过读屏区域播报当前状态，
+            整页交接只在最终目的地稳定后播报并把焦点交给新页标题。
           </p>
           <p>
             开启系统「减少动态效果」后：故事不再自动翻页，主景直接呈现终态，滚动显现、卡片悬停、
-            灯箱与页面切换动画都会关闭，滚动进度条与内容仍然可用。
+            灯箱与四种换页动效都会关闭，换页改为直接显示目的地，滚动进度条与内容仍然可用。
           </p>
         </div>
       </section>

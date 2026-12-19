@@ -52,18 +52,16 @@ body.classList.add(cls);
 
 背景每帧要更新几十个粒子。如果粒子放 state，60fps 就是每秒 60 次整棵树的重渲染。`useBackgroundCanvas` 在 `useEffect` 里建立闭包状态（粒子数组、DPR、时间基准），动画循环只操作 Canvas。卸载时 `cancelAnimationFrame` + `running = false`，StrictMode 双挂载下也只有一个循环。
 
-### 换页过渡为什么保留两层
+### 换页为什么只挂一个真实页面
 
-换页不是把旧页卸载、新页挂上，而是让旧页与新页**同时存在于 DOM**，各自整体淡出 / 淡入（`styles/transition.css` 的 `pageOut` / `pageIn`，时长与 `config.ts` 的 `PAGE_TRANSITION` 对应）。`App` 维护一个带自增 id 的图层数组：路由变化时把当前层标成 `out` 并在后面追加新层，淡出结束后（`PAGE_TRANSITION.outMs`）再卸载旧层。
+整页交接不再让旧页与新页同时存在。`usePageTransition` 维护唯一的 `ViewState`、当前交接与最新路由：先由目标纸色的动效层盖满视口，再把页面换成目的地，等新页在遮罩下完成挂载并绘制一帧后，才让动效层退场露出新页。背景 Canvas、相框量测与布局因此始终只有一份，不会出现两层 `position: fixed` 页面互相串位或两个动画循环抢帧。
 
-不能改成「换个 key 重新渲染旧页」：那样旧页会重新挂载，标题、主景描线、相框入场会从零重播，正在淡出的画面会突然抽筋。图层数组用稳定 id，旧层是同一个组件实例，只换 class。
+`config.ts` 的 `PAGE_MOTION` 是时长与形态列表的唯一来源：四种形态（`veil` 纸幕、`shutters` 合页、`sweep` 斜裁、`iris` 纸灯）各自由目标纸色绘制，每次整页交接在除上次之外的形态中随机选一个。`lib/pageTransition.ts` 的 `pickPageMotion` / `reduceMotion` 是纯函数；`reduceMotion` 用自增 token 区分“覆盖结束、绘制屏障结束、揭开结束”，过期事件原样丢弃。`usePageTransition` 以过渡层自身时钟动画的 `animationend` 推进，定时器只在事件丢失时兜底。
 
-图层是 `position: fixed; inset: 0` 且带 `transform`，因此层内的 `position: fixed`（`#bg` / `.frames` / `.wish` / `.replay`）以图层为包含块，两层叠放时互不串位；图层本身铺满视口，测量与布局结果与改造前一致。单页的 `auto 1fr auto` 三行布局也从 `body` 移到了 `.page--card`，月历页与管理页的滚动交给 `.page--days` / `.page--upload`。
-
-配套的两条约束：
-
-- `body.live` / `body.scene-on` 不能在过渡期间被摘掉。`useBodyLive` 因此**不做卸载清理**，`DaysPage` / `UploadPage` 也不再移除这两个类——否则淡出中的旧页会在半路塌掉，新页正在播的动画也会被掐断。类留在 `body` 上对其它页面没有匹配元素，无副作用。
-- 想加需要跨页共享的状态（如季节纸面底色）时，注意它写在 `body` 上是全局的，两层会同时读到最新值。
+- 新页直接在最终透明度下被揭开，不再与遮罩各自播放一套淡入 / 淡出。
+- 盖合途中再次导航会取消并从当前可见页重新开始；已在揭开时取消并收掉遮罩，从已提交页面发起下一次交接。只有稳定且仍是最新目的地的页面会播报并接收焦点。
+- 减少动效时不创建动效层、不抽取形态；交接途中开启也会立即收掉遮罩并落到最新目标。
+- `body.live` / `body.scene-on` 仍由 `useBodyLive` 重置且不做卸载清理，供到达的新页沿用或重播时重新触发。
 
 ### 页内照片轮换
 
@@ -107,14 +105,17 @@ DayPlan ──► CardPage / usePhotoLayouts / SeasonScene / Photos / Canvas
 否则              → 系统日期，每 60 秒 + visibilitychange 检查跨午夜
 ```
 
-`#/days` 与 `#/days/YYYY-MM` 由 `useHashRoute` 解析成日历路由，`#/timeline`、`#/year[/YYYY]`、`#/scenes[/季节]`、`#/wish`、`#/about` 分别解析成对应路由；`App` 按路由渲染 `CardPage` / `DaysPage` / `TimelinePage` / `YearPage` / `GalleryPage` / `WishPage` / `AboutPage` / `UploadPage`，并通过 `pageKind` 给 `.page` 加上滚动容器类（`page--timeline` / `page--year` / `page--scenes` / `page--wish` / `page--about`）。日期切换时 `CardPage` 用 `key={day.key}` 重挂，动画与入场状态自动重置；图鉴内切换季节与年度概览内切换年份都保持页面实例原地换页；其余页面切换走整页纸幕交接。
+`#/days` 与 `#/days/YYYY-MM` 由 `useHashRoute` 解析成日历路由，`#/timeline`、`#/year[/YYYY]`、`#/scenes[/季节]`、`#/wish`、`#/about` 分别解析成对应路由；`App` 按路由渲染 `CardPage` / `DaysPage` / `TimelinePage` / `YearPage` / `GalleryPage` / `WishPage` / `AboutPage` / `UploadPage`，并通过 `pageKind` 给 `.page` 加上滚动容器类（`page--timeline` / `page--year` / `page--scenes` / `page--wish` / `page--about`）。日期切换时 `CardPage` 用 `key={day.key}` 重挂，动画与入场状态自动重置；图鉴内切换季节、年度概览内切换年份与日历原地翻月保持页面实例，不走随机交接；其余页面切换由 `usePageTransition` 做整页交接。
 
 ## 4. 模块职责
 
 | 文件 | 职责 |
 | --- | --- |
-| `App.tsx` | 路由分发与换页图层栈（新旧页叠放交接） |
-| `styles/transition.css` | 页面层的叠放规则与 `pageIn` / `pageOut` 关键帧 |
+| `App.tsx` | 路由分发、页面容器主题属性与交接层渲染 |
+| `hooks/usePageTransition.ts` | 唯一页面视图、最新路由对账、动画事件/兜底推进、播报与焦点时机 |
+| `lib/pageTransition.ts` | 随机形态挑选与带 token 的交接状态机（纯函数） |
+| `lib/routeTheme.ts` | 路由 → 纸面主题；首页查询串与图鉴代表月的唯一解析处 |
+| `styles/transition.css` | 页面层规则、四种交接动效、到达态与减少动效 |
 | `lib/calendar.ts` | 季节判定、`DayInfo`、`?date=` / `#/day/` 解析、月历格子与翻日 |
 | `lib/random.ts` | `hashSeed` / `mulberry32` / `int` / `pick` / `shuffle` / `sample` |
 | `lib/daily.ts` | 日期 + 图池 → 主景变体、照片、布局、动画、祝词；`wavePhotos` 负责页内轮换 |
@@ -124,7 +125,7 @@ DayPlan ──► CardPage / usePhotoLayouts / SeasonScene / Photos / Canvas
 | `lib/holidays.ts` | 公历 / 农历节日表与 `holidayOf({ year, month, day })`（公历优先） |
 | `lib/lunar.ts` | `solarlunar` 封装：`lunarOf`、`nextDay`、除夕判定，越界与 `-1` 统一返回 `null` |
 | `lib/background.ts` | 每日背景配方（纸面 / 密度 / 风向 / 地平线等，纯函数） |
-| `lib/pageTheme.ts` | 页面容器级主题：`applySurfaceTheme` / `themeForDay` / `themeForMonth` / `setPageTitle` |
+| `lib/pageTheme.ts` | 主题值生成与唯一序列化出口 `surfaceThemeProps`；`setPageTitle` |
 | `lib/math.ts` | `clamp` / `rnd` / `roundTo`（原先在三个文件各写一份） |
 | `lib/timing.ts` | 绝对时间轴 → 相对主景基准的延迟；每日描线顺序 |
 | `lib/styles.ts` | `cssVars`：把自定义属性安全塞进 `style` |
@@ -312,7 +313,7 @@ data-reveal / data-caption / data-shadow
 - `lib/scenePhotoSlots.ts` 的 `WINTER_PHOTO_SLOTS` 是静态表：树 3 个挂饰、雪人肚子 1 个、小屋两窗 + 阁楼圆窗 3 个、花环中心 1 个、雪橇礼盒 2 个、提灯玻璃 1 个；`winterPhotoSlotCount(id)` 让故事分配直接读同一份长度。
 - 冬季模板 `withFallbacks(id, fallbackOf)` 把静态锚点转成 `SceneSpec.photos`，并补上每日变化的回落图元（彩球、按钮、亮窗 / 素窗、中心星、礼盒与小蝴蝶结、烛火与光晕），原有对应装饰从 `decor` 中移除以免重复。
 - 渲染层序（`SceneRenderer`）：底色 fills（镜像组内）→ `g-photos` → 描线 `.g-lines` 与 `decor`（镜像组内）→ `.ground-ref`。照片组放在镜像组之外，由 `ScenePhoto` 自己按 `flip` 把 `cx` 换算成 `300 - cx`、旋转取反，图片本身不镜像；这样窗棂、花环内圈、提灯框线与挂绳会压在照片之上。
-- `ScenePhoto` 用 `useId()` 派生唯一 `clipPath` id（换页过渡时新旧页面可能同时在 DOM），支持 `circle / rounded / arch / rect / oval` 裁形；`<image preserveAspectRatio="xMidYMid slice">` 负责居中裁切。换图沿用 `PhotoFrame` 的 `{ current, outgoing }` 两层交叉淡入（`PHOTO_SWAP.fadeMs`），加载中 / 失败 / `src` 为空时显示槽位回落图元，框饰只在照片可见时叠加。
+- `ScenePhoto` 用 `useId()` 派生唯一 `clipPath` id（同一页可能同时挂多张场景与照片），支持 `circle / rounded / arch / rect / oval` 裁形；`<image preserveAspectRatio="xMidYMid slice">` 负责居中裁切。换图沿用 `PhotoFrame` 的 `{ current, outgoing }` 两层交叉淡入（`PHOTO_SWAP.fadeMs`），加载中 / 失败 / `src` 为空时显示槽位回落图元，框饰只在照片可见时叠加。
 - 入场与摆动复用 `.scene-decor--pop` + `.scene-decor__sway` / `.sway--bell` 体系，因此 `body.scene-on`、`.page.is-arrival` 与 `prefers-reduced-motion` 的既有规则自动生效；新增样式在 `styles/tree.css` 的 `.scene-photo*` 与 `styles/story.css`。
 
 ### 故事页交互
@@ -325,7 +326,7 @@ data-reveal / data-caption / data-shadow
 - 构图取景：`SceneRenderer` 把全部可见图元包进 `<g class="scene__art">`，`.ground-ref` 留在外层不参与变换；`SeasonScene` 在 `.scene-wrap` 上输出 `data-scene`，`styles/story.css` 为八个冬季模板各写一组 `--art-x / --art-y / --art-s`，把 `.scene__art` 统一映射到「地面基线固定在 viewBox y=428、主体宽度 272、顶部不超过 y=8」的取景框：八个模板共享同一条地面线和同宽主体，高场景向上生长、矮场景贴地，翻幕时地平线与地面不跳动。系数由各模板主体包围盒推算，改动场景构图或槽位后需同步。
 - 文案与控件细节：幕标题两侧渐隐金线并做字距视觉居中（文本节点用负 `margin-right` 抵消末尾字距），旁白与收尾祝词错峰淡入（`storyCopyIn`），主景描线仍按 `DrawPath` 时间轴进行；上一幕 / 下一幕使用 SVG 图标，末幕下一幕按钮换成星芒图标并标注「点亮圣诞树，进入终章」，焦点态带金色描边与外圈阴影。
 - 翻幕方向：`stepDir`（`next / prev / none`）写在 `.story__view` 的 `data-dir` 上，对应 `storyActNext / storyActPrev` 两个左右轻移关键帧；自动推进、手动按钮、圆点（按目标与当前序号比较）、键盘与滑动都会先设置方向，重播时归零回到默认 `storyActIn`。
-- 到达态：`styles/transition.css` 的到达态“直接终态”规则限定在 `.stage:not(.stage--story)`，因此从日历 / 其它页面经纸幕进入冬季故事后，每一幕（含手动切换后的新幕）仍会完整播放描线、装饰 pop 与文案淡入；页眉、祝词与重播按钮仍沿用到达态的轻量处理。
+- 到达态：`styles/transition.css` 的到达态“直接终态”规则限定在 `.stage:not(.stage--story)`，因此从日历 / 其它页面经交接层进入冬季故事后，每一幕（含手动切换后的新幕）仍会完整播放描线、装饰 pop 与文案淡入；页眉、祝词与重播按钮仍沿用到达态的轻量处理。
 - 页脚文案：故事模式下 `Footer` 接收 `story`，主页没有当天实拍时把「今天从相册里为你挑了 N 张」换成「这个故事从相册里为你挑了 N 张」（`N` 为该轮故事出现的不同照片数）；固定单日的文案不变。
 - 减少动效：不启动自动推进计时器；`story.css` 取消幕入场动画、文案淡入与按钮过渡，主景终态仍由 `tree.css` 的 reduce 规则负责；终章打开后仍可手动进入，`finale.css` / `festive.css` / `wings.css` 关闭所有持续动效并隐藏雪粒。
 - 固定单日无实拍时仍走 `EmptyDay` 空态；主页图池为空时故事照常播放，所有槽位回落为手绘装饰。
@@ -346,14 +347,14 @@ data-reveal / data-caption / data-shadow
 
 - **四季两翼**（`WingDecor` + `wings.css`）：`buildWingMotifs` 为每个装饰位派生 `motion`（`sway / float / twinkle / drift`）与负延迟；组件把定位 `transform` 留到外层 `<g>`，动效放到内层 `.wing-motif__inner`，避免 CSS transform 覆盖 SVG 定位。`hover` 不参与；只做小幅度旋转 / 位移与透明度变化。`<1024px` 由 `.wings { display: none }` 整体隐藏，故事页两翼仍只在 ≥1700px 出现。
 - **冬季故事角饰**（`FestiveEdges` + `festive.css`）：≥1024px 显示，两个角各复用同一套 `360 × 230` 松枝线稿（右侧 `scaleX(-1)` 镜像）；枝干沿三条三次贝塞尔曲线按种子生成松针、暖灯与星芒，三组垂挂彩球带轻微摆动。底部雪堆 ≥1280px 才出现，避免压到页脚；超宽屏 ≥1700px 与两翼叠加时角饰透明度降到 `.58`、雪堆 `.55`。尘埃与雪粒位于 `z-index: 1`，低于主景 / 文案 / 页脚，不接收指针事件。
-- **层叠关系**：背景 Canvas `z-index: 0` → 两翼与角饰 `z-index: 1` → 主景 `2` → 页眉 / 文案 / 页脚 `3` → 重播 `7` → 纸幕 `8`；终章是独立的 `z-index: 6` 全屏层，其内部查看层为 `30`。新动效只改 `transform / opacity`，没有 JS 定时循环。
+- **层叠关系**：背景 Canvas `z-index: 0` → 两翼与角饰 `z-index: 1` → 主景 `2` → 页眉 / 文案 / 页脚 `3` → 重播 `7` → 换页交接层 `.page-motion` `8`；终章是独立的 `z-index: 6` 全屏层，其内部查看层为 `30`。交接层只动 `transform / opacity` 与纯色纸灯的 `clip-path`，没有持续循环。
 
 ## 9. 时光轴与四季图鉴
 
 ### 时光轴 `#/timeline`
 
 - `lib/timeline.ts` 是纯函数层：`buildTimeline(photos, meta)` 用 `parseDayKey` 校验拍摄日期，按 `YYYY-MM` 倒序分组、组内按日号倒序（同日按文件名稳定排序），没有有效日期的照片归入末尾 `undated` 组；`filterTimeline` 按季节筛选并剔除空月份（`undated` 只在“全部”里出现）；`timelinePhotos` 摊平成灯箱顺序；`countTimelineBySeason` 给筛选按钮提供数量。
-- `TimelinePage` 用 `useMemo` 管分组与筛选状态，`useLayoutEffect` 把 `themeForMonth(today)` 写到页面图层并设置页签标题；筛选切换时关闭灯箱、把滚动容器 `.page` 滚回顶部，并靠 `key={filter}` 触发列表整体的 `timelineSwitch` 淡入。
+- `TimelinePage` 用 `useMemo` 管分组与筛选状态，`useLayoutEffect` 只在活动页设置页签标题；纸面主题由 `App` 按路由统一给出。筛选切换时关闭灯箱、把滚动容器 `.page` 滚回顶部，并靠 `key={filter}` 触发列表整体的 `timelineSwitch` 淡入。
 - 滚动显现：effect 查询 `[data-reveal]` 卡片，用 `IntersectionObserver`（`root` 为 `.page` 滚动容器）在卡片进入视口时加 `.is-visible` 并 `unobserve`；卡片用 `--reveal-delay` 做组内错峰上浮，减少动效或无 `IntersectionObserver` 时直接显示。
 - 卡片悬停上浮 4px、图片放大 1.07 并恢复饱和度；键盘焦点用金色外描边。点击卡片只打开灯箱，不直接跳页，灯箱里提供「打开这一天 →」。
 
@@ -365,7 +366,7 @@ data-reveal / data-caption / data-shadow
 
 ### 四季图鉴 `#/scenes[/季节]`
 
-- `#/scenes` 跟随今天季节；`#/scenes/spring|summer|autumn|winter` 指定季节，非法参数回落到主页。`App` 对 `scenes → scenes` 做原地换页（不建纸幕），`themeForRoute` 用该季节的示例月份生成纸面配方，切标签时页面纸色与 `--gold / --pine` 等变量跟着切换。
+- `#/scenes` 跟随今天季节；`#/scenes/spring|summer|autumn|winter` 指定季节，非法参数回落到主页。`App` 对 `scenes → scenes` 原地更新视图（不创建交接层），`lib/routeTheme.ts` 的 `themeForRoute` 用该季节的示例月份生成纸面配方，切标签时页面纸色与 `--gold / --pine` 等变量跟着切换。
 - `GalleryPage` 每个季节固定 8 个模板（桌面端 4×2 卡片网格）；卡片是独立的 `GalleryCard`，用固定 `GALLERY_ANIM` 构建 `SeasonScene`，所以进入页面、切换季节（`ul` 的 `key` 含季节与 `runId`）都会重放描线与装饰入场。`useBodyLive(runId)` 负责「重播全部描线」时的类重置与回流。
 - 点击单张卡片：`bumps[id] + 1` → 卡片 `key` 变化而重挂，种子按 `SEASON_SALT ^ 卡序号 ^ bump` 重新派生，换一个构图并重播；其余卡片不动。冬季卡片用 `galleryPhotos(id, seed)` 从 `STATIC_PHOTOS` 按槽位数取连续照片，直接展示照片嵌入场景的效果；图池为空时返回 `null` 走回落。
 - 卡片复用故事模式的冬季取景系数（`.gallery__frame .scene__art` 共享 `.scene-wrap[data-scene]` 的 `--art-*` 变量），但外框 `overflow: hidden` 把雪橇缰绳等越界笔触裁在圆角画框内。
@@ -375,7 +376,7 @@ data-reveal / data-caption / data-shadow
 
 - `lib/year.ts` 的 `buildYearSummary(year, byDay)` 循环 12 个月，用 `monthDays` 取当月日期、`holidayOf` 标记节日、从 `PHOTO_BY_DAY` 读当天照片数，产出 `YearSummary`（总照片、有照片天数、有照片月份数、最活跃月份与每月 `cells`）；并列最多时取较早月份；`seasonTotals` 按季节累加照片数供分布条使用。空年份同样生成十二月全空数据。
 - `YearPage` 用 `key={displayYear}` 让年度视图整体重挂，触发 `yearViewIn`、统计卡 `yearTileIn`、季节条 `yearBar`（宽度由 `--bar-ratio` 决定，`scaleX(0→1)`，按 `--bar-delay` 错峰）与十二个月卡片 `yearMonthIn`（按 `--reveal-delay` 错峰）。月份卡片用固定 7 列圆点阵表示每天的照片热度（1 / 2 / 3+ 张三级金点，节日带金圈），悬停上浮；点击进入 `#/days/YYYY-MM`。
-- 年份导航 `#/year/{year±1}` 与「回到今年」通过 Hash 切换，`App` 对 `year → year` 原地更新 view，不创建纸幕。
+- 年份导航 `#/year/{year±1}` 与「回到今年」通过 Hash 切换，`App` 对 `year → year` 原地更新 view，不创建交接层。
 
 ### 滚动进度条 `ScrollProgress`
 

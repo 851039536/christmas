@@ -1,8 +1,7 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
-import type { RefObject } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import { SEASONS } from '../config';
 import { dayInfo } from '../lib/calendar';
-import { applySurfaceTheme, setPageTitle, themeForMonth } from '../lib/pageTheme';
+import { setPageTitle } from '../lib/pageTheme';
 import { cssVars } from '../lib/styles';
 import { buildYearSummary, seasonTotals } from '../lib/year';
 import type { Season } from '../types';
@@ -13,29 +12,25 @@ interface Props {
   year?: number | undefined;
   /** 是否为当前活动页面：只有活动页可以写页签标题 */
   active: boolean;
-  pageRef: RefObject<HTMLDivElement | null>;
 }
 
 const SEASON_ORDER: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
 
 /** 年度概览：十二个月的热度格、季节分布条与年度统计，点月份进入月历 */
-export function YearPage({ year, active, pageRef }: Props) {
-  const rootRef = useRef<HTMLDivElement>(null);
+export function YearPage({ year, active }: Props) {
   const today = useMemo(() => dayInfo(), []);
   const displayYear = year ?? today.year;
   const summary = useMemo(() => buildYearSummary(displayYear), [displayYear]);
   const seasons = useMemo(() => seasonTotals(summary), [summary]);
   const seasonMax = Math.max(1, ...SEASON_ORDER.map((season) => seasons[season]));
 
-  // 页面主题跟随今天的季节；页签标题只在活动页写入
+  // 页签标题只在活动页写入；纸面主题由 App 按路由统一给出
   useLayoutEffect(() => {
-    const page = rootRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
-    if (page) applySurfaceTheme(page, themeForMonth(today.year, today.month, today));
     if (active) setPageTitle([`${displayYear} 年`, '年度概览']);
-  }, [active, displayYear, pageRef, today]);
+  }, [active, displayYear]);
 
   return (
-    <div className="year" ref={rootRef}>
+    <div className="year">
       <ScrollProgress />
       <header className="year__head">
         <a className="year__back" href="#/">

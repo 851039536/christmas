@@ -34,7 +34,7 @@ body::after{                       /* 纸纹 */
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* 用 class 而不是 id：换页过渡期间会有两层页面同时挂载，id 会重复 */
+/* 用 class 而不是 id：同一页可能同时出现多张主景（图鉴、故事与祝福卡），不依赖唯一 id */
 .bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
 
 /* ---------------- 顶部 ---------------- */

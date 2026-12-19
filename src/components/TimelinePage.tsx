@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { RefObject } from 'react';
 import { SEASONS } from '../config';
-import { dayInfo, pad2 } from '../lib/calendar';
-import { applySurfaceTheme, setPageTitle, themeForMonth } from '../lib/pageTheme';
+import { pad2 } from '../lib/calendar';
+import { setPageTitle } from '../lib/pageTheme';
 import {
   buildTimeline,
   countTimelineBySeason,
@@ -18,7 +17,6 @@ import { ScrollProgress } from './ScrollProgress';
 interface Props {
   /** 是否为当前活动页面：只有活动页可以写页签标题 */
   active: boolean;
-  pageRef: RefObject<HTMLDivElement | null>;
 }
 
 const FILTERS: ReadonlyArray<{ key: TimelineFilter; label: string }> = [
@@ -30,9 +28,8 @@ const FILTERS: ReadonlyArray<{ key: TimelineFilter; label: string }> = [
 ];
 
 /** 时光轴：全部照片按年月铺开，支持季节筛选、滚动显现与灯箱预览 */
-export function TimelinePage({ active, pageRef }: Props) {
+export function TimelinePage({ active }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const today = useMemo(() => dayInfo(), []);
   const prefersReduced = useReducedMotion();
   const [filter, setFilter] = useState<TimelineFilter>('all');
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
@@ -55,12 +52,10 @@ export function TimelinePage({ active, pageRef }: Props) {
     [allGroups]
   );
 
-  // 页面主题跟随当天季节；页签标题只在活动页写入
+  // 页签标题只在活动页写入；纸面主题由 App 按路由统一给出
   useLayoutEffect(() => {
-    const page = rootRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
-    if (page) applySurfaceTheme(page, themeForMonth(today.year, today.month, today));
     if (active) setPageTitle(['时光轴']);
-  }, [active, pageRef, today]);
+  }, [active]);
 
   // 滚动显现：卡片进入视口后加 is-visible；减少动效时直接显示
   useEffect(() => {

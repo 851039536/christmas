@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { RefObject } from 'react';
 import { SEASONS } from '../config';
 import { backgroundRecipe } from '../lib/background';
 import {
@@ -12,7 +11,7 @@ import {
 } from '../lib/calendar';
 import type { YearMonth } from '../lib/calendar';
 import { holidayOf } from '../lib/holidays';
-import { applySurfaceTheme, setPageTitle, themeForMonth } from '../lib/pageTheme';
+import { setPageTitle } from '../lib/pageTheme';
 import { photosForDay } from '../lib/photos';
 import { cssVars } from '../lib/styles';
 import type { StepDirection } from '../hooks/useHashRoute';
@@ -26,8 +25,6 @@ interface Props {
   month?: string | undefined;
   /** 是否为当前活动页面：只有活动页可以写页签标题 */
   active: boolean;
-  /** App 的页面容器：主题写到这一层自己的 .page 上 */
-  pageRef: RefObject<HTMLDivElement | null>;
   /** 同为日历页内翻月时的方向，用来决定格阵从哪一侧进入 */
   monthDirection?: StepDirection;
 }
@@ -50,7 +47,7 @@ function saveScroll(key: string, top: number): void {
   }
 }
 
-export function DaysPage({ month, active, pageRef, monthDirection = 'none' }: Props) {
+export function DaysPage({ month, active, monthDirection = 'none' }: Props) {
   const today = dayInfo();
   const current: YearMonth = parseMonthKey(month ?? '') ?? {
     year: today.year,
@@ -78,13 +75,10 @@ export function DaysPage({ month, active, pageRef, monthDirection = 'none' }: Pr
   const prevKeyRef = useRef(monthKey);
   const scrollStateRef = useRef({ key: monthKey, top: 0 });
 
-  // 主题与页签标题：只写当前页面容器，不再碰 body
+  // 页签标题只在活动页写入；纸面主题由 App 按路由统一给出
   useLayoutEffect(() => {
-    const page = rootRef.current?.closest<HTMLElement>('.page') ?? pageRef.current;
-    if (page) applySurfaceTheme(page, themeForMonth(current.year, current.month, today));
     if (active) setPageTitle([`${current.year} 年 ${current.month} 月`]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- today 每次渲染都是新对象，只跟会变的日号走
-  }, [active, current.year, current.month, isCurrentMonth, season, today.day, pageRef]);
+  }, [active, current.year, current.month, isCurrentMonth, season, today.day]);
 
   // 从单日页返回同月时恢复滚动位置；卸载时把最后的位置记到当前月份名下
   useLayoutEffect(() => {

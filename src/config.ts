@@ -31,15 +31,14 @@ export const TIMELINE = {
 } as const;
 
 /**
- * 页面交接时长（毫秒）：先用目标纸色的纸幕盖住视口，在幕后换页，再揭开纸幕。
- * App 把它们写成 --veil-cover / --veil-reveal / --page-enter，styles/transition.css 只读变量；
- * JS 计时器用同一份数值决定换页与收尾，两边不会各写一份。
+ * 整页交接：四种纸艺形态随机选一种，目标纸色先盖满视口，再换页并揭开。
+ * 时长只在这里维护，App 写成过渡层上的 --motion-cover / --motion-reveal；
+ * CSS 动画自身报完成，JS 定时器只在动画事件丢失时兜底。
  */
-export const PAGE_TRANSITION = {
-  coverMs: 150,
-  holdMs: 40,
-  revealMs: 230,
-  enterMs: 260
+export const PAGE_MOTION = {
+  coverMs: 220,
+  revealMs: 280,
+  choices: ['veil', 'shutters', 'sweep', 'iris']
 } as const;
 
 /** 页内照片轮换：间隔 = intervalSec + 0–jitterMs 的日期抖动，交叉淡入 fadeMs */
