@@ -8,7 +8,7 @@ import { pickPhotoPool, stepPhotoDay } from '../lib/photoDates';
 import { PHOTO_BY_DAY, PHOTO_DAY_LIST, STATIC_PHOTOS } from '../lib/photos';
 import { snowflakePath } from '../lib/sceneKit';
 import { cssVars } from '../lib/styles';
-import { buildTreeFinale } from '../lib/treeFinale';
+import { selectTreePhotos } from '../lib/treeFinale';
 import { buildWinterStory } from '../lib/winterStory';
 import type { DayInfo } from '../types';
 import { useBackgroundCanvas } from '../hooks/useBackgroundCanvas';
@@ -167,16 +167,16 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const closeFocusRef = useRef(false);
 
-  /** 桌面挂 30 张，窄屏 15 张；相册不足时全部展示 */
+  /** 相册回忆最多取桌面 30 张、窄屏 15 张；真正上树的是其中少量吊坠 */
   const isWide = useMediaQuery(`(min-width: ${WIDE_BP}px)`);
-  const treeFinale = useMemo(
+  const treePhotos = useMemo(
     () =>
-      buildTreeFinale(
+      selectTreePhotos(
+        STATIC_PHOTOS,
         PHOTO_BY_DAY,
         day.key,
         day.seed,
-        isWide ? TREE_FINALE.maxPhotos : TREE_FINALE.compactPhotos,
-        STATIC_PHOTOS
+        isWide ? TREE_FINALE.maxPhotos : TREE_FINALE.compactPhotos
       ),
     [day.key, day.seed, isWide]
   );
@@ -407,8 +407,7 @@ export function WinterStoryPage({ day, isPinned, active, pageRef, onReplay }: Pr
     return (
       <FinaleTree
         day={day}
-        photos={treeFinale.photos}
-        spots={treeFinale.spots}
+        photos={treePhotos}
         onClose={closeFinale}
         onReplayAll={replayAll}
       />

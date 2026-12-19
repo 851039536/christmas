@@ -8,7 +8,7 @@
 - 同一天内容固定，次日自动变化；
 - 单页同时展示标题、主景、1–3 张照片与祝词，不做分幕切换，也没有自动推进；
 - 主景从一棵圣诞树扩展成春 / 夏 / 秋 / 冬四套手绘线稿；
-- 冬季（12–2 月）改为 8 幕圣诞故事：`WinterStoryPage` 自动 / 手动翻幕并显示幕进度，照片直接嵌进主景的照片槽位；第 8 幕后进入全屏终章 `FinaleTree`（深绿夜色大圣诞树，挂整本相册里选出的 15–30 张照片）；春 / 夏 / 秋保持单页与浮动相框；每季 8 个主景模板（共 32 幅），春 / 夏 / 秋桌面宽屏另有翼角线稿（带摆动 / 漂浮 / 闪烁），冬季桌面宽屏为三栏画页并叠加角饰灯串、垂挂彩球与金尘；
+- 冬季（12–2 月）改为 8 幕圣诞故事：`WinterStoryPage` 自动 / 手动翻幕并显示幕进度，照片直接嵌进主景的照片槽位；第 8 幕后进入全屏终章 `FinaleTree`（铺满视口的程序绘制冬夜纸艺树，整本相册轮转选取的回忆只以 9 枚 / 5 枚黄铜吊坠上树，其余从角上浏览）；春 / 夏 / 秋保持单页与浮动相框；每季 8 个主景模板（共 32 幅），春 / 夏 / 秋桌面宽屏另有翼角线稿（带摆动 / 漂浮 / 闪烁），冬季桌面宽屏为三栏画页并叠加角饰灯串、垂挂彩球与金尘；
 - 新增 `#/timeline` 时光轴（全部照片按年月铺开、季节筛选、滚动显现与灯箱）、`#/year[/YYYY]` 年度概览（十二月热度卡、季节分布条与年度统计）与 `#/scenes[/season]` 四季图鉴（季节标签切换、场景卡片换构体重播）；
 - 新增 `#/wish` 祝福卡制作页（季节 / 主景 / 配图 / 文案实时预览、随机搭配、复制分享与本地草稿）与 `#/about` 关于与玩法页；
 - 照片通过开发模式的上传页写入 `public/photos/`，构建时自动生成清单，静态部署后只读。
@@ -134,14 +134,17 @@ DayPlan ──► CardPage / usePhotoLayouts / SeasonScene / Photos / Canvas
 | `hooks/useBodyLive.ts` | 挂载 / 重播时重置 `body.live` 与 `body.scene-on` |
 | `hooks/usePhotoLayouts.ts` | 量主景/页眉/页脚/祝词，为单页算一份照片布局（位置与风格两条随机流） |
 | `hooks/useReducedMotion.ts` | 跟随系统「减少动态效果」设置 |
-| `hooks/useMediaQuery.ts` | 通用媒体查询状态，终章按视口宽度取 30 / 15 张照片 |
+| `hooks/useMediaQuery.ts` | 通用媒体查询状态，终章按视口宽度取 30 / 15 张相册回忆供轮看 |
 | `hooks/useBackgroundCanvas.ts` | 季节粒子、星空、地平线、星环、DPR、背景配方落地 |
 | `components/CardPage.tsx` | 单页组装，可固定某一天；冬季分流到 `WinterStoryPage`，其余季节保留页内照片轮换 |
 | `components/WinterStoryPage.tsx` | 冬季 8 幕故事：自动推进、进度条、上一幕 / 下一幕、圆点、桌面三栏、键盘、滑动、重播、终章切换与焦点归还 |
-| `components/FinaleTree.tsx` | 终章全屏夜色圣诞树：树体线稿、灯串、悬挂照片入场与摆动、单张大图查看层与键盘交互 |
+| `components/FinaleTree.tsx` | 终章：满屏树景上的题款、九枚 / 五枚回忆吊坠、相册回忆入口、单张大图查看层、键盘与焦点归还 |
+| `components/FinaleCanvas.tsx` | 终章画布生命周期：离屏静态树只建一次，动画循环、暂停、减少动效、精细指针视差与无 Canvas 兜底 |
 | `components/FestiveEdges.tsx` | 冬季故事页桌面角饰（≥1024px）：松枝、暖灯、彩球、金尘与雪堆，纯装饰且不接收指针事件 |
 | `components/WingDecor.tsx` | 四季桌面两翼线稿：外层定位、内层承载 CSS 动效 |
-| `lib/treeFinale.ts` | 终章纯逻辑：整本相册轮转选图、6 层松枝落位、相框宽度与灯串生成 |
+| `lib/treeFinale.ts` | 终章选图纯逻辑：整本相册去重、按日期组轮转、当天优先与稳定洗牌 |
+| `lib/finaleScene.ts` | 终章场景计划：视口适配、顶星、吊坠安全落位 / 抽样、树灯位置与种子确定性 |
+| `lib/finaleRenderer.ts` | 终章 Canvas 2D 画笔：13 层前后松枝与松针、树干、雪坡、前景枝影、静态离屏层及灯 / 星 / 雪 / 薄尘动态 |
 | `lib/wingDecor.ts` | 四季两翼装饰位、形态路径与种子动效 / 错峰延迟 |
 | `components/TimelinePage.tsx` | `#/timeline` 时光轴：季节筛选、滚动显现与灯箱状态管理 |
 | `components/PhotoLightbox.tsx` | 灯箱：键盘 / 滑动翻页、焦点循环、滚动锁定与关闭后焦点还原 |
@@ -327,15 +330,17 @@ data-reveal / data-caption / data-shadow
 - 减少动效：不启动自动推进计时器；`story.css` 取消幕入场动画、文案淡入与按钮过渡，主景终态仍由 `tree.css` 的 reduce 规则负责；终章打开后仍可手动进入，`finale.css` / `festive.css` / `wings.css` 关闭所有持续动效并隐藏雪粒。
 - 固定单日无实拍时仍走 `EmptyDay` 空态；主页图池为空时故事照常播放，所有槽位回落为手绘装饰。
 
-### 终章：全屏照片圣诞树
+### 终章：铺满视口的冬夜纸艺树
 
 - 触发：第 8 幕自动计时到点或点击末幕「点亮圣诞树」后 `finaleOpen = true`。此时 `WinterStoryPage` 直接返回 `<FinaleTree … />`，不再渲染页眉 / 页脚 / 背景画布 / 重播按钮；终章 `position: fixed` 铺满当前 `.page`，停留不自动关闭。空日（`isEmptyDay`）仍直接走 `EmptyDay`，无法进入终章。
 - 返回与重播：`Esc` / 左方向键 / 「回到故事」关闭终章并回到第 8 幕，同时置 `autoPaused = true` 暂停自动播放，避免 3 秒后又弹回；手动翻幕、点击其他幕或「再看一遍」会恢复自动播放。进入终章后焦点交给标题；关闭后由 effect 把焦点还给重新挂载的末幕按钮。「再看一遍」重置到第 1 幕并 `wave + 1`。
-- 选图：`lib/treeFinale.ts` 的 `selectTreePhotos` 从 `STATIC_PHOTOS` 全量去重后按 `PHOTO_BY_DAY` 分组；日期组从第一个 `>= day.key` 的组开始轮转，组内按日期种子洗牌，未识别日期的照片作为最后一组补齐。`TREE_FINALE.maxPhotos = 30`、`compactPhotos = 15`，由 `useMediaQuery` 按 `WIDE_BP` 选择；相册不足 15 张时全部展示，0 张时树体仍显示并在舞台中央给出「去整理相册」入口。`PHOTO_META.takenAt` 用来生成照片按钮的 `aria-label` 与大图图注。
-- 落位：`layoutTreePhotos(count, seed)` 在 `1000 × 900` 舞台坐标中为 6 层松枝分配槽位：15 张时的最小形态 `[1,2,2,3,3,4]`，30 张时的满挂上限 `[2,4,5,6,6,7]`；15–30 张逐张均衡补到上限，不足 15 张用最大余数法。每层沿枝条宽度均分并在种子抖动后保持相邻相框间距大于相框宽度；相框宽度随张数从 78 收窄到 52，挂绳 8–13，最大张数下相邻松枝层不会上下相撞。`buildTreeLights` 沿每层同一条二次弧线生成 40 盏错峰暖灯；松枝 `y` 与半宽由 `TREE_TIERS` 与组件共用。
-- 终章结构：`.finale__inner` 为「标题 / 舞台 / 操作」三段；`.finale__body` 以容器查询单位按可用高度与 `96vw` 取较小值定出 `10:9` 舞台，照片用 `left / top / width` 百分比落在 SVG 上。每张照片是 `<button class="finale__photo">`，内部 `.finale__pendulum` 依次播放 `finaleDrop`（坠落挂稳）与 `finaleSway`（6–8.4 秒轻摆），外层按钮不参与 transform，避免命中区域与摆动分离；悬停 / 聚焦时放大 `finale__card` 并提升 `z-index`。
+- 选图：`lib/treeFinale.ts` 的 `selectTreePhotos(all, byDay, dayKey, seed, limit)` 从 `STATIC_PHOTOS` 全量去重后按 `PHOTO_BY_DAY` 分组；日期组从第一个 `>= day.key` 的组开始轮转，组内按日期种子洗牌，未识别日期的照片作为最后一组补齐。`TREE_FINALE.maxPhotos = 30`、`compactPhotos = 15` 由 `useMediaQuery` 按 `WIDE_BP` 选择，只决定可供查看的照片池；真正上树的是 `TREE_FINALE.ornaments = 9`、`compactOrnaments = 5`。`planFinaleScene` 的 `pickOrnamentPhotoIndexes` 把相册池均匀分桶后按种子抽索引，保证不重复、不扎堆，照片不足时全部使用。0 张时树体仍完整，不在画中央放空状态卡，只在右下角提供「去整理相册」。`PHOTO_META.takenAt` 生成照片按钮的 `aria-label`、悬停日期与大图图注。
+- 场景计划：`lib/finaleScene.ts` 的 `planFinaleScene(seed, width, height, photoCount)` 是纯函数，画布与 DOM 共用同一份 1000 × 1120 设计坐标。`isCompactFinale` 以宽度 < 760 或高度 < 560 切紧凑版；`fitFinaleFrame` 在宽屏按高度定大小（树高约九成视口、主干根部越出下缘约 3.5%），竖屏按宽度缩放并把整棵树放在标题与底栏之间。顶星与灯串坐标来自同一场景种子：13 层松枝上生成 50–75 盏暖灯（紧凑版更少），每盏带相位、速度与闪烁幅度。`photoAnchors` 输出视口像素中心点、相框尺寸、倾角与错峰入场时间；桌面 9 枚、紧凑版 5 枚，测试覆盖 1024×768 到 3440×1440 与 390×844，保证留在视口、落在树冠内、不压顶星且彼此不相交。
+- 绘制分层：`FinaleCanvas` 在 `planKey`（种子、视口尺寸、紧凑标记）变化时调用 `createFinalePainter(canvas, plan)`；后者先 `buildStaticLayer`，画一层暖色背光、一层先画树干后画后 / 主 / 前三级共 13 层的松枝与扇形松针（针叶按颜色和线宽合批描边，避免数千次单独 stroke）、雪坡和两翼虚焦前景枝。静态层铺进离屏画布后，每帧只复制静态层并叠加动态：远雪、薄尘、沿枝由下向上亮起的暖灯、顶星光晕与星芒、近雪。`FinaleCanvas` 的 rAF 循环只在未被查看层暂停且未开启减少动效时运行；`timeRef` 累计有效时间，暂停不重置入场进度；`document.hidden` 时浏览器停 rAF，恢复时 dt 封顶 50ms，不补放积压帧。DPR 上限 2，画布物理像素总数预算 1200 万，超出时降低 DPR。仅 `(pointer: fine)` 且非减少动效时监听指针，平滑后给静态树 / 灯与雪不同系数的小幅视差；紧凑版幅度更小。`getContext('2d')` 失败时组件显示 CSS 静态树影 `finale__fallback`，真实吊坠按钮与操作仍可用。
+- DOM 与样式：`.finale` 直接 `position: fixed; inset: 0; width: 100vw; height: 100dvh`，内部不再有标题 / 舞台 / 底栏的纵向流。`.finale__canvas` 在 0 层，暖色上下渐隐、纸纹与暗角在其上；题款绝对定位在左上，回到故事在右上，相册回忆与再看一遍在右下，操作提示在左下。吊坠是 0 层的 `.finale__lockets` 内真实 `<button>`，位置 / 尺寸 / 倾角由场景计划写成 CSS 自定义属性；按钮内只有一根细线、黄铜椭圆相框、照片和悬停日期。相框用 `conic-gradient` 做旧金 / 蜡叶绿 / 莓棕三色金属，照片默认压暗去饱和，悬停 / 聚焦时恢复并提高层级。入场用独立的 `translate / scale` 动画避开按钮自身的定位 transform，外侧按钮负责落位，内层相框负责 hover 放大与键盘 `outline`。旧的三列标题 / 舞台 / 底栏、木层松枝、拍立得与摆锤关键帧全部移除。
 - 单张大图：点击照片打开 `.finale-viewer`（`role="dialog" aria-modal`），焦点移到关闭按钮，Tab 在关闭 / 上一张 / 下一张三个按钮之间循环，←/→ 翻图，`Esc` 或点遮罩关闭并把焦点还给打开它的照片；打开时 `.finale__inner` 设 `inert`，避免焦点跑到底层按钮。终章自己的 `keydown` 监听先处理查看层（Esc 关查看层、←/→ 翻图），没有查看层时 Esc / ← 返回故事。
-- 减少动效：`finale.css` 的 reduce 分支取消树、灯串、顶星、照片坠落 / 摆动、夜星、飘雪与查看层动画，照片以 `rotate(var(--spot-tilt))` 静止悬挂；雪粒隐藏，查看层仍可键盘操作。
+- 相册回忆与失败兜底：右下角「相册回忆 · N 张」把 `triggerRef` 记成自身并调用同一个 `openViewer(0, trigger)`，于是可浏览全部 30 / 15 张而不用把照片都挂到树上；关闭后焦点回到相册按钮。树上的吊坠以 `photoIndex` 为起点打开同一数组，翻图按全部相册池循环。图片触发 `error` 时记入 `failedPhotos`：吊坠内显示「回忆」金属占位，大图显示「这张照片暂时无法显示」，不出现破图标记。
+- 减少动效：`FinaleCanvas` 不启动 rAF，直接以 `entryElapsed = 10` 绘制完整亮灯、静止星与雪的终态；`finale.css` 的 reduce 分支取消题款、吊坠与查看层动画，操作区直接可见，相框 / 按钮不做过渡或 hover 放大。查看层的打开 / 关闭仍可键盘操作。
 
 ### 桌面周边装饰分层
 
