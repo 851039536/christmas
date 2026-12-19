@@ -130,6 +130,8 @@ export interface CanvasTheme {
   star: string;
   dust: string;
   particle: string;
+  /** 次级粒子色（冬季雪花双色里的松绿灰；未填时回落 particle） */
+  particleAlt?: string;
   horizon: string;
   halo: string;
   /** 每日点缀层（极光 / 流星 / 光斑 / 风带）颜色 */
@@ -196,6 +198,14 @@ export interface Particle extends Dust {
   spin: number;
   at: number;
   kind: ParticleKind;
+  /** 冬季雪花景深层：0 远（圆点）/ 1 中（线描）/ 2 近（线描带分叉） */
+  layer?: 0 | 1 | 2;
+  /** 双色雪花的色号：0 主色 / 1 辅色 */
+  tone?: 0 | 1;
+  /** 横向摆动速度幅值（px/s），乘以 dt 累加，保证不同刷新率表现一致 */
+  sway?: number;
+  /** 摆动角速度（rad/s） */
+  swaySpeed?: number;
 }
 
 export interface Point {

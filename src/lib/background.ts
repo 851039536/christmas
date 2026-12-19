@@ -1,7 +1,9 @@
 import { SEASONS } from '../config';
-import type { AccentKind, Season } from '../types';
+import type { AccentKind, Particle, Season } from '../types';
 import { clamp, roundTo } from './math';
 import { hashSeed, mulberry32 } from './random';
+
+const TAU = Math.PI * 2;
 
 /**
  * 每日背景配方：由日期种子生成一组受控参数，
@@ -80,4 +82,154 @@ export function pickAccent(seed: number, season: Season): AccentKind {
   const rng = mulberry32(hashSeed(seed ^ ACCENT_SALT ^ 0x85ebca6b));
   const index = Math.min(candidates.length - 1, Math.floor(rng() * candidates.length));
   return candidates[index];
+}
+
+/** 冬季落雪的景深层：0 远（圆点）/ 1 中（小六出线描）/ 2 近（大六出带分叉） */
+export type SnowLayer = 0 | 1 | 2;
+
+export interface SnowLayerSpec {
+  layer: SnowLayer;
+  /** 按视口宽度取目标数量：clamp(round(width / span), min, max) */
+  span: number;
+  min: number;
+  max: number;
+  rMin: number;
+  rMax: number;
+  vyMin: number;
+  vyMax: number;
+  swayMin: number;
+  swayMax: number;
+  swaySpeedMin: number;
+  swaySpeedMax: number;
+  alphaMin: number;
+  alphaMax: number;
+  spinMin: number;
+  spinMax: number;
+  /** 横向风系数：越近越吃风 */
+  windFactor: number;
+}
+
+/**
+ * 三层雪的参数：远层小而慢、近层大而快且更透，靠速度 / 半径 / 透明度差拉开景深。
+ * 配色不在这里写死，由 SEASONS.winter.canvas 的 particle / particleAlt / dust 决定。
+ */
+export const SNOW_LAYERS: readonly SnowLayerSpec[] = [
+  {
+    layer: 0,
+    span: 70,
+    min: 6,
+    max: 24,
+    rMin: 0.9,
+    rMax: 1.8,
+    vyMin: 10,
+    vyMax: 20,
+    swayMin: 3,
+    swayMax: 6,
+    swaySpeedMin: 0.42,
+    swaySpeedMax: 0.78,
+    alphaMin: 0.3,
+    alphaMax: 0.46,
+    spinMin: 0,
+    spinMax: 0,
+    windFactor: 0.5
+  },
+  {
+    layer: 1,
+    span: 160,
+    min: 3,
+    max: 10,
+    rMin: 2.2,
+    rMax: 3.4,
+    vyMin: 18,
+    vyMax: 30,
+    swayMin: 5,
+    swayMax: 9,
+    swaySpeedMin: 0.5,
+    swaySpeedMax: 0.9,
+    alphaMin: 0.34,
+    alphaMax: 0.48,
+    spinMin: 0.2,
+    spinMax: 0.5,
+    windFactor: 0.8
+  },
+  {
+    layer: 2,
+    span: 320,
+    min: 2,
+    max: 5,
+    rMin: 4.2,
+    rMax: 6,
+    vyMin: 32,
+    vyMax: 46,
+    swayMin: 8,
+    swayMax: 13,
+    swaySpeedMin: 0.38,
+    swaySpeedMax: 0.66,
+    alphaMin: 0.26,
+    alphaMax: 0.38,
+    spinMin: 0.12,
+    spinMax: 0.35,
+    windFactor: 1.2
+  }
+];
+
+/** 单层雪花数量：随视口宽度增长并受上下限约束，再乘每日密度倍率 */
+export function snowLayerCount(layer: SnowLayer, width: number, density: number): number {
+  const spec = SNOW_LAYERS[layer];
+  return Math.round(clamp(Math.round(width / spec.span), spec.min, spec.max) * density);
+}
+
+export interface SnowParticleInput {
+  width: number;
+  height: number;
+  density: number;
+  speed: number;
+  wind: number;
+  rng: () => number;
+}
+
+/**
+ * 生成一整屏冬季落雪：顺序固定为远 → 中 → 近，色号在每层内交替，
+ * 入场时间按序号在整个数组里均匀铺开，避免末片雪花等太久。
+ */
+export function createSnowParticles({
+  width,
+  height,
+  density,
+  speed,
+  wind,
+  rng
+}: SnowParticleInput): Particle[] {
+  const rnd = (min: number, max: number): number => min + rng() * (max - min);
+  const layers = SNOW_LAYERS.map((spec) => ({
+    spec,
+    count: snowLayerCount(spec.layer, width, density)
+  }));
+  const total = layers.reduce((sum, item) => sum + item.count, 0);
+  const particles: Particle[] = [];
+  let order = 0;
+
+  for (const { spec, count } of layers) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: rnd(0, width),
+        y: rnd(-height * 0.2, height * 0.9),
+        r: rnd(spec.rMin, spec.rMax),
+        vy: rnd(spec.vyMin, spec.vyMax) * speed,
+        vx: rnd(-2.5, 2.5) * speed + wind * 4 * spec.windFactor,
+        a: rnd(spec.alphaMin, spec.alphaMax),
+        ph: rnd(0, TAU),
+        rot: rnd(0, TAU),
+        spin: rnd(spec.spinMin, spec.spinMax),
+        at: 1.5 + (order / Math.max(1, total)) * 2.4,
+        kind: 'snow',
+        layer: spec.layer,
+        tone: i % 2 === 0 ? 0 : 1,
+        sway: rnd(spec.swayMin, spec.swayMax) * speed,
+        swaySpeed: rnd(spec.swaySpeedMin, spec.swaySpeedMax)
+      });
+      order++;
+    }
+  }
+  return particles;
 }

@@ -163,11 +163,12 @@ export const SEASONS: Record<Season, SeasonTheme> = {
     wish: ['愿这个冬天，我们围坐在一起，把平凡的日子过成礼物。', '又长高了一点的你，是我们今年最好的礼物。', '愿灯火可亲，愿来年胜意。'],
     canvas: {
       star: '#a08a5e',
-      dust: '#6f7883',
-      particle: '#77808c',
+      dust: '#ad9f88',
+      particle: '#b39a72',
+      particleAlt: '#98aa99',
       horizon: 'rgba(120, 110, 92, .30)',
       halo: 'rgba(178, 145, 90, .16)',
-      accent: '#8cc4ba'
+      accent: '#9bb5a8'
     },
     particle: 'snow',
     sceneIds: [

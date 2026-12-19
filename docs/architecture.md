@@ -293,6 +293,8 @@ data-reveal / data-caption / data-shadow
 
 `buildDeco()` 每次重建都会重置随机流（`rng = mulberry32(...)`），因此窗口缩放后同一天的粒子排列不会继续「往下抽」。
 
+冬季落雪由 `createSnowParticles()` 生成三层景深：远层（`layer 0`，`theme.dust` 小圆点）、中层（`layer 1`，六出主臂 + 单对分叉）、近层（`layer 2`，六出主臂 + 两对分叉 + 中心点，半径更大、速度更快、透明度略低）。每层数量为 `clamp(round(W / span), min, max) × density`，横向速度受 `wind × 景深风系数` 偏移，色号在 `particle`（旧金茶 `#b39a72`）与 `particleAlt`（松绿灰 `#98aa99`）之间交替，与终章纸面雪片同源；冬季 `dust` 与 `accent` 同步收进暖茶灰与雾松绿色系。横向摆动、微尘、萤火与光斑都按 `dt` 累加位移（`petal` / `leaf` 沿用等价原 60Hz 表现的 `sway 8.4 px/s`），高刷新率屏幕不再加速。
+
 ## 8. 冬季圣诞故事（多幕 + 场景照片槽位）
 
 冬季的 `#/` 与 `#/day/…` 在 `CardPage` 里按 `day.season === 'winter'` 分流到 `WinterStoryPage`；春 / 夏 / 秋继续使用 `CardView`。

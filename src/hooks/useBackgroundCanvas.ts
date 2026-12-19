@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { SEASONS, TIMELINE } from '../config';
-import { ACCENT_SALT, SEASON_SALT, backgroundRecipe, pickAccent } from '../lib/background';
+import {
+  ACCENT_SALT,
+  SEASON_SALT,
+  backgroundRecipe,
+  createSnowParticles,
+  pickAccent
+} from '../lib/background';
 import { clamp } from '../lib/math';
 import { hashSeed, mulberry32 } from '../lib/random';
 import type {
@@ -259,6 +265,22 @@ function particleCount(kind: ParticleKind, W: number): number {
   return Math.round(clamp(W / 150, 10, 26));
 }
 
+/** 雪花主臂上的一个分叉：从 (bx, by) 沿主臂方向前伸 fx/fy，再向两侧各偏 sx/sy */
+function snowFork(
+  ctx: CanvasRenderingContext2D,
+  bx: number,
+  by: number,
+  fx: number,
+  fy: number,
+  sx: number,
+  sy: number
+): void {
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx + fx + sx, by + fy + sy);
+  ctx.moveTo(bx, by);
+  ctx.lineTo(bx + fx - sx, by + fy - sy);
+}
+
 function drawParticle(
   ctx: CanvasRenderingContext2D,
   p: Particle,
@@ -268,13 +290,50 @@ function drawParticle(
 ): void {
   ctx.globalAlpha = alpha;
   if (p.kind === 'snow') {
-    ctx.strokeStyle = theme.particle;
-    ctx.lineWidth = 0.8;
-    for (let k = 0; k < 3; k++) {
-      const ang = p.rot + (k * Math.PI) / 3;
+    // 远层：暖茶灰小圆点，和微尘一起铺出"远处细雪"的空气感
+    if (p.layer === 0) {
+      ctx.fillStyle = theme.dust;
       ctx.beginPath();
-      ctx.moveTo(p.x - Math.cos(ang) * p.r, p.y - Math.sin(ang) * p.r);
-      ctx.lineTo(p.x + Math.cos(ang) * p.r, p.y + Math.sin(ang) * p.r);
+      ctx.arc(p.x, p.y, p.r, 0, TAU);
+      ctx.fill();
+      return;
+    }
+    // 中 / 近层：六出雪花，每条主臂在 55% 半径处长出一对短分叉；近层再加一对小分叉与中心点
+    const near = p.layer === 2;
+    const r = p.r;
+    ctx.strokeStyle = p.tone === 1 ? (theme.particleAlt ?? theme.particle) : theme.particle;
+    ctx.lineWidth = near ? 0.95 : 0.75;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let arm = 0; arm < 6; arm++) {
+      const ang = p.rot + (arm * Math.PI) / 3;
+      const ux = Math.cos(ang);
+      const uy = Math.sin(ang);
+      const nx = -uy;
+      const ny = ux;
+      ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x + ux * r, p.y + uy * r);
+      if (near) {
+        const b1x = p.x + ux * r * 0.46;
+        const b1y = p.y + uy * r * 0.46;
+        const l1 = r * 0.3;
+        snowFork(ctx, b1x, b1y, ux * l1 * 0.78, uy * l1 * 0.78, nx * l1 * 0.62, ny * l1 * 0.62);
+        const b2x = p.x + ux * r * 0.76;
+        const b2y = p.y + uy * r * 0.76;
+        const l2 = r * 0.2;
+        snowFork(ctx, b2x, b2y, ux * l2 * 0.78, uy * l2 * 0.78, nx * l2 * 0.62, ny * l2 * 0.62);
+      } else {
+        const bx = p.x + ux * r * 0.56;
+        const by = p.y + uy * r * 0.56;
+        const len = r * 0.34;
+        snowFork(ctx, bx, by, ux * len * 0.78, uy * len * 0.78, nx * len * 0.62, ny * len * 0.62);
+      }
+    }
+    ctx.stroke();
+    if (near) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(0.6, r * 0.13), 0, TAU);
       ctx.stroke();
     }
     return;
@@ -415,25 +474,36 @@ export function useBackgroundCanvas({
       deco.dust = dust;
 
       const particles: Particle[] = [];
-      const total = prefersReduced
-        ? kind === 'firefly'
-          ? 6
-          : 0
-        : Math.round(particleCount(kind, W) * density);
-      for (let i = 0; i < total; i++) {
-        particles.push({
-          x: rnd(0, W),
-          y: rnd(-H * 0.2, H * 0.9),
-          r: particleRadius(kind, rng),
-          vy: kind === 'firefly' ? rnd(-2, 2) * speed : rnd(9, 22) * speed,
-          vx: kind === 'firefly' ? rnd(-3, 3) * speed + wind * 2 : rnd(-3, 3) * speed + wind * 6,
-          a: rnd(0.14, 0.32),
-          ph: rnd(0, TAU),
-          rot: rnd(0, TAU),
-          spin: kind === 'firefly' ? 0 : rnd(0.2, 0.7),
-          at: 1.6 + i * 0.12,
-          kind
-        });
+      if (kind === 'snow') {
+        // 冬季雪花：远 / 中 / 近三层景深，减少动效时不生成
+        if (!prefersReduced) {
+          particles.push(
+            ...createSnowParticles({ width: W, height: H, density, speed, wind, rng })
+          );
+        }
+      } else {
+        const total = prefersReduced
+          ? kind === 'firefly'
+            ? 6
+            : 0
+          : Math.round(particleCount(kind, W) * density);
+        for (let i = 0; i < total; i++) {
+          particles.push({
+            x: rnd(0, W),
+            y: rnd(-H * 0.2, H * 0.9),
+            r: particleRadius(kind, rng),
+            vy: kind === 'firefly' ? rnd(-2, 2) * speed : rnd(9, 22) * speed,
+            vx: kind === 'firefly' ? rnd(-3, 3) * speed + wind * 2 : rnd(-3, 3) * speed + wind * 6,
+            a: rnd(0.14, 0.32),
+            ph: rnd(0, TAU),
+            rot: rnd(0, TAU),
+            spin: kind === 'firefly' ? 0 : rnd(0.2, 0.7),
+            at: 1.6 + i * 0.12,
+            kind,
+            sway: kind === 'firefly' ? 0 : 8.4,
+            swaySpeed: 0.6
+          });
+        }
       }
       deco.particles = particles;
 
@@ -570,7 +640,7 @@ export function useBackgroundCanvas({
       for (let i = 0; i < deco.dust.length; i++) {
         const d = deco.dust[i];
         d.y += d.vy * dt;
-        d.x += d.vx * dt + Math.sin(elapsed * 0.55 + d.ph) * 0.06;
+        d.x += d.vx * dt + Math.sin(elapsed * 0.55 + d.ph) * 3.6 * dt;
         if (d.y - d.r > H) {
           d.y = -d.r;
           d.x = wrapRnd(0, W);
@@ -611,19 +681,20 @@ export function useBackgroundCanvas({
         if (pa <= 0) continue;
 
         if (p.kind === 'firefly') {
-          p.x += Math.sin(elapsed * 0.4 + p.ph) * 0.16 + wind * 0.06;
-          p.y += Math.cos(elapsed * 0.33 + p.ph) * 0.13;
+          p.x += (Math.sin(elapsed * 0.4 + p.ph) * 9.6 + wind * 3.6) * dt;
+          p.y += Math.cos(elapsed * 0.33 + p.ph) * 7.8 * dt;
           if (p.x < 8) p.x = W - 8;
           if (p.x > W - 8) p.x = 8;
           if (p.y < 8) p.y = H * 0.7;
           if (p.y > H * 0.9) p.y = 8;
         } else {
           p.y += p.vy * dt;
-          p.x += p.vx * dt + Math.sin(elapsed * 0.6 + p.ph) * 0.14;
+          p.x += (p.vx + Math.sin(elapsed * (p.swaySpeed ?? 0.6) + p.ph) * (p.sway ?? 8.4)) * dt;
           p.rot += p.spin * dt;
           if (p.y - p.r > H) {
             p.y = -p.r;
             p.x = wrapRnd(0, W);
+            p.rot = wrapRnd(0, TAU);
           }
           if (p.x < -8) p.x = W + 8;
           if (p.x > W + 8) p.x = -8;
@@ -636,7 +707,7 @@ export function useBackgroundCanvas({
       if (accentAlpha > 0) {
         for (let i = 0; i < deco.accent.bokeh.length; i++) {
           const b = deco.accent.bokeh[i];
-          b.x += b.vx * dt + Math.sin(elapsed * 0.4 + b.ph) * 0.1;
+          b.x += b.vx * dt + Math.sin(elapsed * 0.4 + b.ph) * 6 * dt;
           b.y += b.vy * dt;
           if (b.y + b.r < 0) {
             b.y = H + b.r;

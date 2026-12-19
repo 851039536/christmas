@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { SEASONS as SEASON_THEMES } from '../config';
-import { backgroundRecipe, pickAccent, recipeStyle } from '../lib/background';
+import {
+  SNOW_LAYERS,
+  backgroundRecipe,
+  createSnowParticles,
+  pickAccent,
+  recipeStyle,
+  snowLayerCount
+} from '../lib/background';
+import type { SnowLayer } from '../lib/background';
+import { hashSeed, mulberry32 } from '../lib/random';
 import type { Season } from '../types';
 
 const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
@@ -96,5 +105,116 @@ describe('pickAccent', () => {
       }
       expect(kinds.size).toBeGreaterThanOrEqual(2);
     }
+  });
+});
+
+describe('冬季落雪分层', () => {
+  const LAYERS: SnowLayer[] = [0, 1, 2];
+
+  it('单层数量受上下限约束并随宽度单调不减', () => {
+    for (const layer of LAYERS) {
+      const spec = SNOW_LAYERS[layer];
+      let prev = 0;
+      for (const width of [320, 390, 768, 1024, 1440, 1920, 2560, 3440]) {
+        const count = snowLayerCount(layer, width, 1);
+        expect(count).toBeGreaterThanOrEqual(spec.min);
+        expect(count).toBeLessThanOrEqual(spec.max);
+        expect(count).toBeGreaterThanOrEqual(prev);
+        prev = count;
+      }
+    }
+  });
+
+  it('密度倍率同向缩放每层数量', () => {
+    for (const layer of LAYERS) {
+      const base = snowLayerCount(layer, 1440, 1);
+      expect(snowLayerCount(layer, 1440, 1.28)).toBeGreaterThan(base);
+      expect(snowLayerCount(layer, 1440, 0.78)).toBeLessThan(base);
+    }
+  });
+
+  it('桌面与手机总量落在设计区间', () => {
+    const total = (width: number): number =>
+      LAYERS.reduce<number>((sum, layer) => sum + snowLayerCount(layer, width, 1), 0);
+    expect(total(1440)).toBeGreaterThanOrEqual(27);
+    expect(total(1440)).toBeLessThanOrEqual(45);
+    expect(total(390)).toBeGreaterThanOrEqual(9);
+    expect(total(390)).toBeLessThanOrEqual(15);
+  });
+});
+
+describe('createSnowParticles', () => {
+  const make = (wind = 0, density = 1, speed = 1) =>
+    createSnowParticles({
+      width: 1440,
+      height: 900,
+      density,
+      speed,
+      wind,
+      rng: mulberry32(hashSeed(20261225))
+    });
+
+  it('同种子结果完全一致', () => {
+    expect(make()).toEqual(make());
+  });
+
+  it('每片雪花都落在所属景深层的参数范围内', () => {
+    for (const flake of make()) {
+      expect(flake.kind).toBe('snow');
+      expect(flake.layer).toBeDefined();
+      const spec = SNOW_LAYERS[flake.layer ?? 0];
+      expect(flake.r).toBeGreaterThanOrEqual(spec.rMin);
+      expect(flake.r).toBeLessThanOrEqual(spec.rMax);
+      expect(flake.a).toBeGreaterThanOrEqual(spec.alphaMin);
+      expect(flake.a).toBeLessThanOrEqual(spec.alphaMax);
+      expect(flake.vy).toBeGreaterThanOrEqual(spec.vyMin);
+      expect(flake.vy).toBeLessThanOrEqual(spec.vyMax);
+      expect(flake.sway ?? 0).toBeGreaterThanOrEqual(spec.swayMin);
+      expect(flake.sway ?? 0).toBeLessThanOrEqual(spec.swayMax);
+      expect(flake.swaySpeed ?? 0).toBeGreaterThanOrEqual(spec.swaySpeedMin);
+      expect(flake.swaySpeed ?? 0).toBeLessThanOrEqual(spec.swaySpeedMax);
+      expect(flake.spin).toBeGreaterThanOrEqual(spec.spinMin);
+      expect(flake.spin).toBeLessThanOrEqual(spec.spinMax);
+      expect(Math.abs(flake.vx)).toBeLessThanOrEqual(2.5);
+      expect(flake.y).toBeGreaterThanOrEqual(-900 * 0.2);
+      expect(flake.y).toBeLessThanOrEqual(900 * 0.9);
+    }
+  });
+
+  it('按远 → 中 → 近顺序生成，每层数量与色号交替一致', () => {
+    const flakes = make();
+    const counts = [0, 1, 2].map((layer) => snowLayerCount(layer as SnowLayer, 1440, 1));
+    expect(flakes).toHaveLength(counts[0] + counts[1] + counts[2]);
+    let cursor = 0;
+    for (const layer of [0, 1, 2] as SnowLayer[]) {
+      const chunk = flakes.slice(cursor, cursor + counts[layer]);
+      expect(chunk).toHaveLength(counts[layer]);
+      expect(chunk.every((flake) => flake.layer === layer)).toBe(true);
+      expect(chunk.map((flake) => flake.tone)).toEqual(
+        chunk.map((_, index) => (index % 2 === 0 ? 0 : 1))
+      );
+      cursor += counts[layer];
+    }
+  });
+
+  it('入场时间递增并在 1.5–3.9 秒内铺开', () => {
+    const flakes = make();
+    flakes.forEach((flake, index) => {
+      expect(flake.at).toBeGreaterThanOrEqual(1.5);
+      expect(flake.at).toBeLessThan(3.9);
+      if (index > 0) expect(flake.at).toBeGreaterThan(flakes[index - 1].at);
+    });
+  });
+
+  it('风向按景深层系数偏移横向速度，速度倍率同向缩放', () => {
+    const calm = make(0, 1, 1);
+    const west = make(-1, 1, 1);
+    const east = make(1, 1, 1);
+    expect(east).toHaveLength(calm.length);
+    for (let i = 0; i < calm.length; i++) {
+      const spec = SNOW_LAYERS[calm[i].layer ?? 0];
+      expect(east[i].vx - west[i].vx).toBeCloseTo(8 * spec.windFactor);
+    }
+    expect(make(0, 1, 2)[0].vy).toBeCloseTo(calm[0].vy * 2);
   });
 });
