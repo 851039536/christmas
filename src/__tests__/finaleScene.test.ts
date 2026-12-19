@@ -153,6 +153,33 @@ describe('planFinaleScene', () => {
     }
   });
 
+  it('桌面枝叶间另有六枚祝愿小纸签，不与照片或彼此相撞；紧凑版不挤占屏幕', () => {
+    const plan = planFinaleScene(SEED, 1440, 900, 30);
+    expect(plan.wishTags).toHaveLength(6);
+    expect(new Set(plan.wishTags.map((tag) => tag.text)).size).toBe(6);
+    expect(plan.wishTags.every((tag) => tag.width >= 27 && tag.width <= 34)).toBe(true);
+    expect(planFinaleScene(SEED, 390, 844, 30).wishTags).toEqual([]);
+
+    for (let i = 0; i < plan.wishTags.length; i++) {
+      const tag = plan.wishTags[i];
+      expect(tag.x - tag.width / 2).toBeGreaterThan(0);
+      expect(tag.x + tag.width / 2).toBeLessThan(1440);
+      expect(tag.y - tag.height / 2).toBeGreaterThan(0);
+      expect(tag.y + tag.height / 2).toBeLessThan(900);
+      for (const photo of plan.photoAnchors) {
+        const overlapX = Math.abs(tag.x - photo.x) < (tag.width + photo.width) / 2;
+        const overlapY = Math.abs(tag.y - photo.y) < (tag.height + photo.height) / 2;
+        expect(overlapX && overlapY).toBe(false);
+      }
+      for (let j = i + 1; j < plan.wishTags.length; j++) {
+        const other = plan.wishTags[j];
+        const overlapX = Math.abs(tag.x - other.x) < (tag.width + other.width) / 2;
+        const overlapY = Math.abs(tag.y - other.y) < (tag.height + other.height) / 2;
+        expect(overlapX && overlapY).toBe(false);
+      }
+    }
+  });
+
   it('种子决定灯、倾角和轻微落位；同种子完全稳定', () => {
     const a = planFinaleScene(SEED, 1440, 900, 30);
     const b = planFinaleScene(SEED, 1440, 900, 30);

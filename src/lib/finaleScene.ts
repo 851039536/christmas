@@ -65,6 +65,18 @@ export interface FinaleLight {
   tone: FinaleLightTone;
 }
 
+export interface FinaleWishTag {
+  text: string;
+  /** 视口中的中心点与小纸签尺寸 */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  tilt: number;
+  delay: number;
+  tone: FinaleLocketTone;
+}
+
 export interface FinaleScenePlan {
   width: number;
   height: number;
@@ -73,6 +85,7 @@ export interface FinaleScenePlan {
   frame: FinaleFrame;
   star: FinaleStar;
   photoAnchors: FinalePhotoAnchor[];
+  wishTags: FinaleWishTag[];
   lights: FinaleLight[];
 }
 
@@ -80,6 +93,7 @@ const TAU = Math.PI * 2;
 const LOCKET_SALT = 0x7a3c91e5;
 const LIGHT_SALT = 0x2f7d4c63;
 const SHAPE_SALT = 0x0dd5a831;
+const WISH_SALT = 0x6b1e4a77;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
@@ -115,6 +129,16 @@ const WIDE_SHAPES: readonly FinaleLocketShape[] = [
   'stamp'
 ];
 const COMPACT_SHAPES: readonly FinaleLocketShape[] = ['circle', 'arch', 'square', 'oval', 'stamp'];
+
+const WISH_SLOTS = [
+  { x: 500, y: 270 },
+  { x: 530, y: 520 },
+  { x: 205, y: 650 },
+  { x: 795, y: 690 },
+  { x: 360, y: 850 },
+  { x: 650, y: 985 }
+] as const;
+const WISH_WORDS = ['平安', '喜乐', '如愿', '常安', '顺遂', '胜意', '欢愉', '团圆'] as const;
 
 /** 视口足够窄或矮时，照片吊坠减到五枚、树枝也画得疏一些。 */
 export function isCompactFinale(width: number, height: number): boolean {
@@ -259,6 +283,31 @@ function planLights(seed: number, compact: boolean): FinaleLight[] {
   return lights;
 }
 
+function planWishTags(seed: number, frame: FinaleFrame, compact: boolean): FinaleWishTag[] {
+  // 手机屏幕留给树与角上操作，不把祝愿小签挤成一团；桌面宽屏才把它们挂进枝叶间
+  if (compact) return [];
+  const rng = mulberry32(hashSeed(seed ^ WISH_SALT));
+  const words = shuffle(rng, WISH_WORDS).slice(0, WISH_SLOTS.length);
+  const width = Math.max(27, Math.min(34, frame.scale * 35));
+  const height = width * 1.72;
+  const tones: FinaleLocketTone[] = ['antique', 'sage', 'antique', 'berry'];
+
+  return WISH_SLOTS.map((slot, index) => {
+    const designX = slot.x + (rng() - 0.5) * 14;
+    const designY = slot.y + (rng() - 0.5) * 12;
+    return {
+      text: words[index],
+      x: round2(frame.x + designX * frame.scale),
+      y: round2(frame.y + designY * frame.scale),
+      width: round2(width),
+      height: round2(height),
+      tilt: round2((rng() - 0.5) * 11),
+      delay: round2(0.75 + index * 0.09),
+      tone: tones[index % tones.length]
+    };
+  });
+}
+
 /** 种子 + 视口 → 树的落位、顶星、相册吊坠和树灯。 */
 export function planFinaleScene(
   seed: number,
@@ -283,6 +332,7 @@ export function planFinaleScene(
     frame,
     star,
     photoAnchors: planPhotoAnchors(seed, frame, w, h, compact, photoCount),
+    wishTags: planWishTags(seed, frame, compact),
     lights: planLights(seed, compact)
   };
 }

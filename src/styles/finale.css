@@ -419,6 +419,119 @@
   background: linear-gradient(135deg, transparent 44%, rgba(140, 124, 95, .5) 46% 54%, transparent 56%);
 }
 
+/* ---------- 枝叶间的祝愿小签：竖排宋体，轻轻摆动 ---------- */
+
+.finale__wishTags {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.finale__wishTag {
+  --tag-line: #ac9064;
+  --tag-paper: #fcf7eb;
+  --tag-ink: #66553e;
+
+  position: absolute;
+  left: var(--tag-x);
+  top: var(--tag-y);
+  z-index: 2;
+  display: block;
+  width: var(--tag-w);
+  height: var(--tag-h);
+  transform: translate(-50%, -50%) rotate(var(--tag-tilt, 0deg));
+  transform-origin: 50% -18px;
+  animation:
+    finaleTagIn .9s var(--f-ease) var(--tag-delay, .8s) both,
+    finaleTagSway 6.4s ease-in-out calc(var(--tag-delay, .8s) + .9s) infinite alternate;
+}
+
+.finale__wishTag.is-sage {
+  --tag-line: #94a394;
+  --tag-paper: #f4f6ee;
+  --tag-ink: #536554;
+}
+
+.finale__wishTag.is-berry {
+  --tag-line: #b78c82;
+  --tag-paper: #fbf1ea;
+  --tag-ink: #77534b;
+}
+
+.finale__wishTag-thread {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 1px);
+  display: block;
+  width: 1px;
+  height: clamp(18px, 3.4vh, 36px);
+  transform: translateX(-50%);
+  background: linear-gradient(0deg, rgba(141, 119, 84, .56), rgba(141, 119, 84, .04));
+}
+
+.finale__wishTag-thread::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: #b89a69;
+  box-shadow: 0 0 0 2px rgba(255, 253, 247, .56);
+}
+
+.finale__wishTag-paper {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 7px 0 5px;
+  color: var(--tag-ink);
+  font-size: clamp(11px, 1.55vh, 13.5px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: .04em;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  border: 1px solid var(--tag-line);
+  border-radius: 3px 3px 9px 9px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 42%),
+    var(--tag-paper);
+  box-shadow:
+    0 0 0 2px rgba(255, 253, 248, .56),
+    0 5px 10px -6px rgba(82, 69, 48, .32),
+    inset 0 0 0 2px rgba(255, 255, 255, .26);
+}
+
+.finale__wishTag-paper::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  width: 3px;
+  height: 3px;
+  border: 1px solid var(--tag-line);
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 253, 248, .7);
+}
+
+@keyframes finaleTagIn {
+  0% { opacity: 0; translate: 0 -14px; scale: .8; }
+  62% { opacity: 1; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+@keyframes finaleTagSway {
+  from { rotate: -1.6deg; }
+  to { rotate: 1.6deg; }
+}
+
 /* ---------- 边角题款：正文色，不用暗色浮层 ---------- */
 
 .finale__back {
@@ -559,9 +672,40 @@
   transition: opacity 1.1s ease .18s, transform 1.1s var(--f-ease) .18s;
 }
 
+.finale__blessing {
+  position: absolute;
+  left: clamp(22px, 3.4vw, 60px);
+  bottom: calc(clamp(22px, 4.2vh, 42px) + env(safe-area-inset-bottom, 0px) + 49px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(7px);
+  transition: opacity 1.15s ease .24s, transform 1.15s var(--f-ease) .24s;
+}
+
+.finale__blessing-en {
+  color: #9a835e;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 9.5px;
+  line-height: 1.5;
+  letter-spacing: .32em;
+}
+
+.finale__blessing-cn {
+  margin: 0;
+  color: rgba(66, 59, 48, .8);
+  font-size: clamp(13px, 1.08vw, 16px);
+  line-height: 1.6;
+  letter-spacing: .1em;
+  text-shadow: 0 1px 0 rgba(255, 253, 248, .8);
+}
+
 .finale[data-ready="true"] .finale__back,
 .finale[data-ready="true"] .finale__actions,
-.finale[data-ready="true"] .finale__hint {
+.finale[data-ready="true"] .finale__hint,
+.finale[data-ready="true"] .finale__blessing {
   opacity: 1;
   transform: none;
 }
@@ -856,6 +1000,31 @@
     display: none;
   }
 
+  .finale__blessing {
+    left: 50%;
+    bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 61px);
+    align-items: center;
+    width: 86vw;
+    max-width: 340px;
+    text-align: center;
+    transform: translate(-50%, 7px);
+  }
+
+  .finale__blessing-en {
+    font-size: 8.5px;
+    letter-spacing: .28em;
+  }
+
+  .finale__blessing-cn {
+    font-size: 13px;
+    line-height: 1.6;
+    letter-spacing: .07em;
+  }
+
+  .finale[data-ready="true"] .finale__blessing {
+    transform: translate(-50%, 0);
+  }
+
   .finale__locket-date {
     display: none;
   }
@@ -884,6 +1053,7 @@
 @media (prefers-reduced-motion: reduce) {
   .finale__head,
   .finale__locket,
+  .finale__wishTag,
   .finale-viewer,
   .finale-viewer__panel {
     animation: none !important;
@@ -891,10 +1061,16 @@
 
   .finale__back,
   .finale__actions,
-  .finale__hint {
+  .finale__hint,
+  .finale__blessing {
     opacity: 1 !important;
-    transform: none !important;
     transition: none !important;
+  }
+
+  .finale__back,
+  .finale__actions,
+  .finale__hint {
+    transform: none !important;
   }
 
   .finale__locket-frame,

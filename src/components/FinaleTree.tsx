@@ -281,6 +281,33 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
           </div>
         )}
 
+        {plan.wishTags.length > 0 && (
+          <div
+            className="finale__wishTags"
+            role="img"
+            aria-label={`树上的祝愿：${plan.wishTags.map((tag) => tag.text).join('、')}`}
+          >
+            {plan.wishTags.map((tag) => (
+              <span
+                key={tag.text}
+                className={`finale__wishTag is-${tag.tone}`}
+                style={cssVars({
+                  '--tag-x': `${tag.x}px`,
+                  '--tag-y': `${tag.y}px`,
+                  '--tag-w': `${tag.width}px`,
+                  '--tag-h': `${tag.height}px`,
+                  '--tag-tilt': `${tag.tilt}deg`,
+                  '--tag-delay': `${tag.delay}s`
+                })}
+                aria-hidden="true"
+              >
+                <span className="finale__wishTag-thread" />
+                <span className="finale__wishTag-paper">{tag.text}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
         <button type="button" className="finale__back" onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M14.5 6.5L9 12l5.5 5.5" />
@@ -316,6 +343,11 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
             </svg>
             再看一遍
           </button>
+        </div>
+
+        <div className="finale__blessing">
+          <span className="finale__blessing-en">MERRY CHRISTMAS</span>
+          <p className="finale__blessing-cn">愿有一束光，刚好落在你身上。</p>
         </div>
 
         <p className="finale__hint">

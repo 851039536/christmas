@@ -57,6 +57,45 @@ interface Mote {
   alpha: number;
 }
 
+interface Sparkle {
+  x: number;
+  y: number;
+  size: number;
+  rise: number;
+  sway: number;
+  swaySpeed: number;
+  phase: number;
+  twinkleSpeed: number;
+  rotation: number;
+  tone: number;
+}
+
+interface PaperSnowflake {
+  x: number;
+  y: number;
+  size: number;
+  fall: number;
+  sway: number;
+  swaySpeed: number;
+  phase: number;
+  rotation: number;
+  spin: number;
+  alpha: number;
+  tone: number;
+}
+
+interface BokehLight {
+  x: number;
+  y: number;
+  radius: number;
+  rise: number;
+  sway: number;
+  swaySpeed: number;
+  phase: number;
+  alpha: number;
+  tone: number;
+}
+
 export interface FinaleDrawOptions {
   /** 当前是否直接显示完整静止画面 */
   reduced: boolean;
@@ -116,6 +155,9 @@ const BULB_GLOWS: Record<FinaleLightTone, readonly [string, string]> = {
   ivory: ['rgba(255,246,216,.95)', 'rgba(238,201,132,.24)'],
   rose: ['rgba(255,229,211,.92)', 'rgba(213,143,113,.24)']
 };
+
+const SPARKLE_TONES = ['#c5a168', '#95a996', '#c69389'] as const;
+const FLAKE_TONES = ['#b39a72', '#98aa99'] as const;
 
 const clamp = (value: number, low: number, high: number): number =>
   Math.min(high, Math.max(low, value));
@@ -509,6 +551,104 @@ function drawTree(ctx: CanvasRenderingContext2D, plan: FinaleScenePlan): void {
   flushBatches(ctx, batches);
 }
 
+function drawTreeTrinkets(ctx: CanvasRenderingContext2D, plan: FinaleScenePlan): void {
+  const rng = mulberry32(hashSeed(plan.seed ^ 0x0ba0b1e5));
+  const count = plan.compact ? 10 : 20;
+  const ballTones = [
+    { hi: '#f2dfb6', mid: '#caa76e', low: '#9d7848' },
+    { hi: '#f2d9d0', mid: '#c98d84', low: '#9f665e' },
+    { hi: '#e7ecdf', mid: '#a9b7a6', low: '#7d927f' },
+    { hi: '#faf4e4', mid: '#d9c9a7', low: '#aa9671' }
+  ] as const;
+  const starTones = ['#c8a364', '#d1b681', '#b8857c'] as const;
+
+  for (let i = 0; i < count; i++) {
+    const designY = 286 + Math.pow(rng(), 0.86) * 704;
+    const progress = Math.max(0, Math.min(1, (designY - 202) / 900));
+    const reach = 48 + Math.pow(progress, 0.86) * FINALE_TREE.halfWidth;
+    const side = i % 2 === 0 ? -1 : 1;
+    const x = FINALE_TREE.centerX + side * reach * (0.38 + rng() * 0.5) + (rng() - 0.5) * 18;
+    const y = designY + (rng() - 0.5) * 18;
+    const kind = i % 6 === 0 ? 'star' : i % 9 === 0 ? 'berry' : 'ball';
+    const radius = kind === 'star' ? 6.5 + rng() * 3.6 : kind === 'berry' ? 5 + rng() * 2 : 5.6 + rng() * 4.3;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(124, 105, 77, .3)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x + radius * 0.18, y - radius - 9);
+    ctx.quadraticCurveTo(x + radius * 0.08, y - radius * 0.5, x, y - radius * 0.82);
+    ctx.stroke();
+
+    if (kind === 'star') {
+      const color = starTones[Math.floor(rng() * starTones.length)];
+      ctx.beginPath();
+      for (let p = 0; p < 10; p++) {
+        const rr = p % 2 === 0 ? radius : radius * 0.43;
+        const angle = -Math.PI / 2 + (p * Math.PI) / 5;
+        const px = x + Math.cos(angle) * rr;
+        const py = y + Math.sin(angle) * rr;
+        if (p === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.86;
+      ctx.fill();
+      ctx.globalAlpha = 0.56;
+      ctx.strokeStyle = 'rgba(129, 100, 64, .62)';
+      ctx.lineWidth = 0.75;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    } else if (kind === 'berry') {
+      ctx.fillStyle = '#b97a72';
+      const berries = [
+        [-radius * 0.34, -radius * 0.08, radius * 0.52],
+        [radius * 0.34, -radius * 0.14, radius * 0.5],
+        [radius * 0.03, radius * 0.34, radius * 0.54]
+      ] as const;
+      for (const [dx, dy, br] of berries) {
+        ctx.beginPath();
+        ctx.arc(x + dx, y + dy, br, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 247, 232, .5)';
+        ctx.beginPath();
+        ctx.arc(x + dx - br * 0.28, y + dy - br * 0.32, br * 0.2, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#b97a72';
+      }
+    } else {
+      const tone = ballTones[Math.floor(rng() * ballTones.length)];
+      const shade = ctx.createRadialGradient(
+        x - radius * 0.32,
+        y - radius * 0.36,
+        radius * 0.08,
+        x,
+        y,
+        radius * 1.15
+      );
+      shade.addColorStop(0, tone.hi);
+      shade.addColorStop(0.46, tone.mid);
+      shade.addColorStop(1, tone.low);
+      ctx.globalAlpha = 0.88;
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 0.46;
+      ctx.strokeStyle = 'rgba(104, 84, 57, .64)';
+      ctx.lineWidth = 0.75;
+      ctx.stroke();
+      ctx.globalAlpha = 0.48;
+      ctx.fillStyle = '#fffaf0';
+      ctx.beginPath();
+      ctx.ellipse(x - radius * 0.32, y - radius * 0.34, radius * 0.22, radius * 0.14, -0.55, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 function designToViewport(
   plan: FinaleScenePlan,
   point: Point
@@ -652,6 +792,7 @@ function buildStaticLayer(plan: FinaleScenePlan): HTMLCanvasElement {
   ctx.translate(plan.frame.x, plan.frame.y);
   ctx.scale(plan.frame.scale, plan.frame.scale);
   drawTree(ctx, plan);
+  drawTreeTrinkets(ctx, plan);
   drawSnowDrift(ctx);
   ctx.restore();
   drawForeground(ctx, plan);
@@ -774,7 +915,7 @@ function drawStar(
 function createSnow(plan: FinaleScenePlan): Snowflake[] {
   const rng = mulberry32(hashSeed(plan.seed ^ 0x0f1a2e));
   const ratio = Math.sqrt((plan.width * plan.height) / (1440 * 900));
-  const farCount = clamp(Math.round((plan.compact ? 15 : 36) * ratio), 10, 60);
+  const farCount = clamp(Math.round((plan.compact ? 20 : 50) * ratio), 14, 76);
   const flakes: Snowflake[] = [];
   for (let i = 0; i < farCount; i++) {
     flakes.push({
@@ -788,7 +929,7 @@ function createSnow(plan: FinaleScenePlan): Snowflake[] {
       alpha: 0.12 + rng() * 0.26
     });
   }
-  const nearCount = clamp(Math.round((plan.compact ? 4 : 8) * ratio), 3, 16);
+  const nearCount = clamp(Math.round((plan.compact ? 5 : 12) * ratio), 4, 20);
   for (let i = 0; i < nearCount; i++) {
     flakes.push({
       x: rng() * plan.width,
@@ -806,7 +947,7 @@ function createSnow(plan: FinaleScenePlan): Snowflake[] {
 
 function createMotes(plan: FinaleScenePlan): Mote[] {
   const rng = mulberry32(hashSeed(plan.seed ^ 0x3a19c7));
-  const count = plan.compact ? 7 : 16;
+  const count = plan.compact ? 10 : 26;
   return Array.from({ length: count }, () => ({
     x: plan.frame.x + (0.06 + rng() * 0.88) * plan.frame.width,
     y: plan.frame.y + (0.08 + rng() * 0.86) * plan.frame.height,
@@ -815,12 +956,174 @@ function createMotes(plan: FinaleScenePlan): Mote[] {
     sway: 8 + rng() * 22,
     swaySpeed: 0.18 + rng() * 0.34,
     phase: rng() * TAU,
-    alpha: 0.04 + rng() * 0.13
+    alpha: 0.05 + rng() * 0.16
   }));
+}
+
+function pickAmbientPoint(
+  rng: () => number,
+  plan: FinaleScenePlan,
+  peripheryOnly: boolean
+): Point {
+  const { width, height, frame, compact } = plan;
+  for (let attempt = 0; attempt < 18; attempt++) {
+    let x = rng() * width;
+    const y = rng() * height;
+    if (peripheryOnly && !compact) {
+      const leftMargin = frame.x;
+      const rightMargin = width - frame.x - frame.width;
+      const pick = rng();
+      if (pick < 0.46 && leftMargin > 60) {
+        x = 18 + rng() * Math.max(20, leftMargin - 32);
+      } else if (pick < 0.92 && rightMargin > 60) {
+        x = width - rightMargin + 14 + rng() * Math.max(20, rightMargin - 32);
+      }
+    }
+    if (!compact) {
+      const underTitle = x < Math.min(430, width * 0.34) && y < Math.max(185, height * 0.22);
+      const underBack = x > width - Math.max(190, width * 0.15) && y < 105;
+      const underActions =
+        y > height * 0.86 && (x < width * 0.25 || x > width * 0.72);
+      if (underTitle || underBack || underActions) continue;
+    } else if (y < 104 || (y > height * 0.75 && (x < 72 || x > width - 72))) {
+      continue;
+    }
+    return { x, y };
+  }
+  return { x: width * 0.5, y: height * 0.5 };
+}
+
+function createSparkles(plan: FinaleScenePlan): Sparkle[] {
+  const rng = mulberry32(hashSeed(plan.seed ^ 0x5fa2c1e7));
+  const count = plan.compact ? 10 : 26;
+  return Array.from({ length: count }, () => {
+    const point = pickAmbientPoint(rng, plan, rng() < 0.7);
+    return {
+      x: point.x,
+      y: point.y,
+      size: (plan.compact ? 2.6 : 3.2) + rng() * (plan.compact ? 3.6 : 5.4),
+      rise: 1.1 + rng() * 3.5,
+      sway: 6 + rng() * 18,
+      swaySpeed: 0.16 + rng() * 0.34,
+      phase: rng() * TAU,
+      twinkleSpeed: 0.55 + rng() * 1.2,
+      rotation: (rng() - 0.5) * 0.65,
+      tone: Math.floor(rng() * SPARKLE_TONES.length)
+    };
+  });
+}
+
+function createPaperSnowflakes(plan: FinaleScenePlan): PaperSnowflake[] {
+  const rng = mulberry32(hashSeed(plan.seed ^ 0x7c2df10b));
+  const count = plan.compact ? 5 : 14;
+  return Array.from({ length: count }, () => {
+    const point = pickAmbientPoint(rng, plan, rng() < 0.74);
+    return {
+      x: point.x,
+      y: point.y,
+      size: (plan.compact ? 5.4 : 8) + rng() * (plan.compact ? 5.4 : 11.5),
+      fall: 3 + rng() * 6.5,
+      sway: 11 + rng() * 24,
+      swaySpeed: 0.12 + rng() * 0.24,
+      phase: rng() * TAU,
+      rotation: rng() * TAU,
+      spin: (rng() - 0.5) * 0.22,
+      alpha: 0.12 + rng() * 0.14,
+      tone: rng() < 0.56 ? 0 : 1
+    };
+  });
+}
+
+function createBokeh(plan: FinaleScenePlan): BokehLight[] {
+  const rng = mulberry32(hashSeed(plan.seed ^ 0x1f0b0ce7));
+  const count = plan.compact ? 5 : 13;
+  return Array.from({ length: count }, () => {
+    const point = pickAmbientPoint(rng, plan, true);
+    return {
+      x: point.x,
+      y: point.y,
+      radius: (plan.compact ? 15 : 24) + rng() * (plan.compact ? 18 : 42),
+      rise: 2 + rng() * 5,
+      sway: 8 + rng() * 24,
+      swaySpeed: 0.1 + rng() * 0.2,
+      phase: rng() * TAU,
+      alpha: 0.045 + rng() * 0.075,
+      tone: rng() < 0.64 ? 0 : 1
+    };
+  });
 }
 
 function wrap(value: number, cycle: number): number {
   return ((value % cycle) + cycle) % cycle;
+}
+
+function drawSparkle(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  rotation: number,
+  color: string,
+  alpha: number
+): void {
+  if (alpha <= 0.004) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.quadraticCurveTo(size * 0.14, -size * 0.14, size, 0);
+  ctx.quadraticCurveTo(size * 0.14, size * 0.14, 0, size);
+  ctx.quadraticCurveTo(-size * 0.14, size * 0.14, -size, 0);
+  ctx.quadraticCurveTo(-size * 0.14, -size * 0.14, 0, -size);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 0.17, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPaperSnowflake(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  rotation: number,
+  color: string,
+  alpha: number
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 0.85;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let arm = 0; arm < 6; arm++) {
+    ctx.save();
+    ctx.rotate((arm * Math.PI) / 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -size);
+    ctx.moveTo(0, -size * 0.46);
+    ctx.lineTo(size * 0.25, -size * 0.74);
+    ctx.moveTo(0, -size * 0.46);
+    ctx.lineTo(-size * 0.25, -size * 0.74);
+    ctx.moveTo(0, -size * 0.75);
+    ctx.lineTo(size * 0.16, -size * 0.93);
+    ctx.moveTo(0, -size * 0.75);
+    ctx.lineTo(-size * 0.16, -size * 0.93);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 0.13, 0, TAU);
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** 创建画笔并把离屏静态树铺好。没有 2D 上下文时返回 null，由组件显示兜底。 */
@@ -836,11 +1139,15 @@ export function createFinalePainter(
   const staticLayer = buildStaticLayer(plan);
   const flakes = createSnow(plan);
   const motes = createMotes(plan);
+  const sparkles = createSparkles(plan);
+  const paperSnowflakes = createPaperSnowflakes(plan);
+  const bokeh = createBokeh(plan);
   const glowSprites = new Map<FinaleLightTone, HTMLCanvasElement>();
   for (const tone of Object.keys(BULB_GLOWS) as FinaleLightTone[]) {
     glowSprites.set(tone, makeGlowSprite(BULB_GLOWS[tone][0], BULB_GLOWS[tone][1]));
   }
   const starHalo = makeGlowSprite('rgba(246,214,151,.94)', 'rgba(220,173,99,.36)');
+  const sageHalo = makeGlowSprite('rgba(212,221,204,.72)', 'rgba(168,187,167,.2)');
   let parallaxX = 0;
   let parallaxY = 0;
   let hasDrawn = false;
@@ -904,6 +1211,27 @@ export function createFinalePainter(
       ctx.globalAlpha = 1;
       ctx.restore();
 
+      // 背景里慢慢上浮的纸色光斑和线描雪片，只留在空气里，不抢树
+      ctx.save();
+      ctx.translate(-shiftX * 0.2, -shiftY * 0.2);
+      for (const glow of bokeh) {
+        const x = wrap(glow.x + Math.sin(time * glow.swaySpeed + glow.phase) * glow.sway, width + 180) - 90;
+        const y = wrap(glow.y - time * glow.rise, height + 180) - 90;
+        const alpha = glow.alpha * (0.74 + 0.26 * Math.sin(time * glow.swaySpeed * 0.7 + glow.phase));
+        drawSprite(ctx, glow.tone === 0 ? starHalo : sageHalo, x, y, glow.radius, alpha);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(-shiftX * 0.34, -shiftY * 0.34);
+      for (const flake of paperSnowflakes) {
+        const x = wrap(flake.x + Math.sin(time * flake.swaySpeed + flake.phase) * flake.sway + time * wind * 0.45, width + 80) - 40;
+        const y = wrap(flake.y + time * flake.fall, height + 80) - 40;
+        const alpha = flake.alpha * (0.8 + 0.2 * Math.sin(time * flake.swaySpeed + flake.phase));
+        drawPaperSnowflake(ctx, x, y, flake.size, flake.rotation + time * flake.spin, FLAKE_TONES[flake.tone], alpha);
+      }
+      ctx.restore();
+
       ctx.save();
       ctx.translate(-shiftX * 0.28, -shiftY * 0.28);
       for (const mote of motes) {
@@ -913,6 +1241,25 @@ export function createFinalePainter(
         const y = wrap(mote.y - time * mote.speed, cycleY) - 30;
         const alpha = mote.alpha * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * mote.swaySpeed + mote.phase)));
         drawSprite(ctx, starHalo, x, y, mote.size * 9, alpha);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(-shiftX * 0.5, -shiftY * 0.5);
+      for (const sparkle of sparkles) {
+        const x = wrap(sparkle.x + Math.sin(time * sparkle.swaySpeed + sparkle.phase) * sparkle.sway + time * 1.7, width + 40) - 20;
+        const y = wrap(sparkle.y - time * sparkle.rise, height + 40) - 20;
+        const pulse = 0.5 + 0.5 * Math.sin(time * sparkle.twinkleSpeed + sparkle.phase);
+        const size = sparkle.size * (0.66 + 0.34 * pulse);
+        drawSparkle(
+          ctx,
+          x,
+          y,
+          size,
+          sparkle.rotation + time * 0.055,
+          SPARKLE_TONES[sparkle.tone],
+          0.1 + pulse * pulse * 0.72
+        );
       }
       ctx.restore();
 
@@ -929,8 +1276,8 @@ export function createFinalePainter(
         const level = entry * (1 - light.twinkle * 0.28 + light.twinkle * 0.28 * wave);
         const sprite = glowSprites.get(light.tone);
         if (sprite) {
-          const radius = light.size * frame.scale * (compact ? 8.6 : 9.4) * (0.94 + level * 0.08);
-          drawSprite(ctx, sprite, x, y, radius, 0.68 * level);
+          const radius = light.size * frame.scale * (compact ? 9.2 : 10.2) * (0.94 + level * 0.08);
+          drawSprite(ctx, sprite, x, y, radius, 0.76 * level);
         }
       }
       ctx.restore();
@@ -948,8 +1295,33 @@ export function createFinalePainter(
         ctx.globalAlpha = entry * (0.72 + 0.28 * (1 - light.twinkle * 0.5 + light.twinkle * 0.5 * wave));
         ctx.fillStyle = BULB_COLORS[light.tone];
         ctx.beginPath();
-        ctx.arc(x, y, Math.max(1.15, light.size * frame.scale * 1.05), 0, TAU);
+        ctx.arc(x, y, Math.max(1.2, light.size * frame.scale * 1.14), 0, TAU);
         ctx.fill();
+      }
+      ctx.restore();
+
+      // 每隔几盏灯在呼吸最亮时闪一下小小的十字星，不额外加一层炫光
+      ctx.save();
+      for (let i = 1; i < plan.lights.length; i += 5) {
+        const light = plan.lights[i];
+        const progress = clamp((light.y - FINALE_TREE.topY) / (FINALE_TREE.bottomY - FINALE_TREE.topY), 0, 1);
+        const start = 0.42 + (1 - progress) * 0.92;
+        const entry = reduced ? 1 : smoothstep((entryElapsed - start) / 0.34);
+        if (entry <= 0) continue;
+        const wave = Math.sin(time * light.speed + light.phase);
+        if (wave <= 0.56) continue;
+        const strength = (wave - 0.56) / 0.44;
+        const x = frame.x + light.x * frame.scale + shiftX * 1.12;
+        const y = frame.y + light.y * frame.scale + shiftY * 1.12;
+        drawSparkle(
+          ctx,
+          x,
+          y,
+          Math.max(2.4, light.size * frame.scale * (1.5 + strength * 1.8)) * (0.72 + strength * 0.28),
+          Math.PI * 0.02,
+          '#c9a56b',
+          entry * strength * 0.8
+        );
       }
       ctx.restore();
 
