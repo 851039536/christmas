@@ -45,7 +45,7 @@ function readViewport(): { width: number; height: number } {
 }
 
 /**
- * 冬季故事终章：整个视口就是一张冬夜纸艺画。
+ * 冬季故事终章：整个视口就是一张米白纸上的淡彩松枝画。
  * 树、灯与雪由 FinaleCanvas 绘制；照片吊坠是真实的按钮，叠在同一套场景坐标上。
  */
 export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
@@ -243,7 +243,7 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
                 <button
                   key={`${slot}-${anchor.photoIndex}-${src}`}
                   type="button"
-                  className={`finale__locket is-${anchor.tone}${failed ? ' is-broken' : ''}`}
+                  className={`finale__locket is-${anchor.tone} shape-${anchor.shape}${failed ? ' is-broken' : ''}`}
                   style={cssVars({
                     '--locket-x': `${anchor.x}px`,
                     '--locket-y': `${anchor.y}px`,

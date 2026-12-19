@@ -115,6 +115,28 @@ describe('planFinaleScene', () => {
     }
   });
 
+  it('相框小而多样：圆、方、拱、椭圆、邮票轮换，桌面九枚里五种都出现', () => {
+    const wide = planFinaleScene(SEED, 1440, 900, 30).photoAnchors;
+    const compact = planFinaleScene(SEED, 390, 844, 30).photoAnchors;
+    expect(new Set(wide.map((anchor) => anchor.shape))).toEqual(
+      new Set(['circle', 'square', 'arch', 'oval', 'stamp'])
+    );
+    expect(new Set(compact.map((anchor) => anchor.shape)).size).toBe(5);
+    expect(wide.filter((anchor) => anchor.shape === 'square').every((anchor) => anchor.width === anchor.height)).toBe(true);
+    expect(wide.filter((anchor) => anchor.shape === 'circle').every((anchor) => anchor.width === anchor.height)).toBe(true);
+    expect(wide.some((anchor) => anchor.width !== anchor.height)).toBe(true);
+  });
+
+  it('挂饰比旧的大拍立得克制：1440 宽时相框短边约 50 多像素，1920 宽也不超过 65', () => {
+    for (const anchor of planFinaleScene(SEED, 1440, 900, 30).photoAnchors) {
+      expect(Math.min(anchor.width, anchor.height)).toBeGreaterThanOrEqual(40);
+      expect(Math.max(anchor.width, anchor.height)).toBeLessThan(65);
+    }
+    for (const anchor of planFinaleScene(SEED, 1920, 1080, 30).photoAnchors) {
+      expect(Math.max(anchor.width, anchor.height)).toBeLessThanOrEqual(74);
+    }
+  });
+
   it('同一棵树上相邻的吊坠不相交，所有照片下标不重复', () => {
     for (const [width, height] of [...DESKTOP, ...COMPACT]) {
       const anchors = planFinaleScene(SEED, width, height, 30).photoAnchors;

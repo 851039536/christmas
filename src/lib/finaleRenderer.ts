@@ -75,46 +75,46 @@ const STROKE_SAMPLES = 22;
 
 const PALETTES = {
   back: [
-    'rgba(13,35,28,.92)',
-    'rgba(17,42,33,.9)',
-    'rgba(21,49,38,.86)',
-    'rgba(26,56,43,.78)'
+    'rgba(152,165,150,.42)',
+    'rgba(141,156,142,.44)',
+    'rgba(130,148,134,.42)',
+    'rgba(117,138,124,.38)'
   ],
   mid: [
-    'rgba(27,59,46,.95)',
-    'rgba(32,69,53,.95)',
-    'rgba(38,79,60,.93)',
-    'rgba(45,89,67,.9)',
-    'rgba(54,99,75,.8)'
+    'rgba(111,134,116,.58)',
+    'rgba(121,143,123,.54)',
+    'rgba(131,151,128,.48)',
+    'rgba(143,159,132,.42)',
+    'rgba(155,166,139,.34)'
   ],
   front: [
-    'rgba(44,83,64,.94)',
-    'rgba(52,96,74,.94)',
-    'rgba(63,110,85,.9)',
-    'rgba(76,125,97,.84)',
-    'rgba(102,147,114,.68)'
+    'rgba(89,114,96,.58)',
+    'rgba(103,127,107,.52)',
+    'rgba(119,140,117,.45)',
+    'rgba(139,154,126,.36)',
+    'rgba(163,168,139,.27)'
   ]
 } as const;
 
 const RIM_LIGHTS = [
-  'rgba(166,151,99,.48)',
-  'rgba(198,173,113,.34)',
-  'rgba(224,209,160,.25)',
-  'rgba(205,211,188,.3)'
+  'rgba(188,154,97,.44)',
+  'rgba(205,173,112,.34)',
+  'rgba(230,214,173,.4)',
+  'rgba(112,134,116,.36)'
 ] as const;
 
 const BULB_COLORS: Record<FinaleLightTone, string> = {
-  amber: '#ffe2a7',
-  gold: '#ffd27f',
-  ivory: '#fff5de',
-  rose: '#ffc9ae'
+  amber: '#c79551',
+  gold: '#bd8a45',
+  ivory: '#d3aa69',
+  rose: '#c47c71'
 };
 
 const BULB_GLOWS: Record<FinaleLightTone, readonly [string, string]> = {
-  amber: ['rgba(255,224,160,1)', 'rgba(244,171,82,.36)'],
-  gold: ['rgba(255,214,134,1)', 'rgba(236,158,65,.38)'],
-  ivory: ['rgba(255,247,224,1)', 'rgba(244,206,143,.3)'],
-  rose: ['rgba(255,212,184,1)', 'rgba(222,139,105,.32)']
+  amber: ['rgba(255,238,193,.95)', 'rgba(239,185,103,.30)'],
+  gold: ['rgba(255,228,167,.95)', 'rgba(228,166,86,.28)'],
+  ivory: ['rgba(255,246,216,.95)', 'rgba(238,201,132,.24)'],
+  rose: ['rgba(255,229,211,.92)', 'rgba(213,143,113,.24)']
 };
 
 const clamp = (value: number, low: number, high: number): number =>
@@ -277,12 +277,12 @@ function drawStem(
   }
   const palette =
     bough.layer === 0
-      ? ['#10231b', '#14271e', '#182b21']
+      ? ['#a8b4a7', '#a1afa2', '#9daa9e']
       : bough.layer === 1
-        ? ['#382b1e', '#393427', '#2c3d2d']
-        : ['#2c3022', '#2d402d', '#28503a'];
+        ? ['#a3aa97', '#9da997', '#94a493']
+        : ['#919f8c', '#98a690', '#8fa18d'];
   const baseWidth =
-    bough.layer === 0 ? 2.1 : bough.layer === 1 ? 4.8 + bough.tierT * 2.6 : 2.7 + bough.tierT;
+    bough.layer === 0 ? 1.4 : bough.layer === 1 ? 3.2 + bough.tierT * 1.8 : 1.8 + bough.tierT;
   ctx.lineCap = 'round';
   for (let i = 0; i < STROKE_SAMPLES; i++) {
     const t = i / (STROKE_SAMPLES - 1);
@@ -387,8 +387,8 @@ function drawBough(
       x: base.x + Math.cos(direction) * twigLength * 0.8,
       y: base.y + Math.sin(direction) * twigLength * 0.8
     };
-    ctx.strokeStyle = bough.layer === 1 ? '#2b3b2a' : '#304b36';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = bough.layer === 1 ? '#a1ab99' : '#93a48f';
+    ctx.lineWidth = 0.9;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(base.x, base.y);
@@ -436,10 +436,10 @@ function flushBatches(ctx: CanvasRenderingContext2D, batches: Map<string, Stroke
 
 function drawTrunk(ctx: CanvasRenderingContext2D): void {
   const gradient = ctx.createLinearGradient(458, 0, 545, 0);
-  gradient.addColorStop(0, '#15140e');
-  gradient.addColorStop(0.46, '#292118');
-  gradient.addColorStop(0.72, '#413123');
-  gradient.addColorStop(1, '#211a13');
+  gradient.addColorStop(0, '#b3a48e');
+  gradient.addColorStop(0.46, '#cbbca5');
+  gradient.addColorStop(0.72, '#b7a48b');
+  gradient.addColorStop(1, '#a49782');
   ctx.fillStyle = gradient;
   ctx.beginPath();
   ctx.moveTo(493, 724);
@@ -452,7 +452,7 @@ function drawTrunk(ctx: CanvasRenderingContext2D): void {
   ctx.fill();
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(9,12,9,.34)';
+  ctx.strokeStyle = 'rgba(105,91,70,.24)';
   ctx.lineWidth = 1.2;
   ctx.lineCap = 'round';
   const bark = [
@@ -469,7 +469,7 @@ function drawTrunk(ctx: CanvasRenderingContext2D): void {
     ctx.quadraticCurveTo((x1 + x2) / 2 + 3, (y1 + y2) / 2, x2, y2);
     ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(206,166,106,.13)';
+  ctx.strokeStyle = 'rgba(255,250,239,.55)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(505, 790);
@@ -541,15 +541,15 @@ function drawForeground(ctx: CanvasRenderingContext2D, plan: FinaleScenePlan): v
     ctx.save();
     ctx.lineCap = 'round';
     for (let i = 0; i < 16; i++) {
-      ctx.strokeStyle = 'rgba(4,13,10,.7)';
+      ctx.strokeStyle = 'rgba(112,132,114,.17)';
       ctx.lineWidth = 0.8 + item.w * (1 - i / 16);
       ctx.beginPath();
       ctx.moveTo(points[i].x, points[i].y);
       ctx.lineTo(points[i + 1].x, points[i + 1].y);
       ctx.stroke();
     }
-    // 逆光里只留下很低的针叶弧线，给宽屏两翼一个前景
-    const fanColor = rng() > 0.45 ? 'rgba(5,16,12,.63)' : 'rgba(9,24,18,.5)';
+    // 纸上只留很淡的枝叶影，给宽屏两翼一点纸面层次
+    const fanColor = rng() > 0.45 ? 'rgba(117,137,119,.12)' : 'rgba(130,146,125,.09)';
     ctx.strokeStyle = fanColor;
     ctx.lineWidth = 1.35;
     ctx.beginPath();
@@ -584,9 +584,9 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, plan: FinaleScenePlan): voi
     cy,
     Math.max(width, height) * (compact ? 0.62 : 0.58)
   );
-  glow.addColorStop(0, 'rgba(213,165,99,.15)');
-  glow.addColorStop(0.34, 'rgba(157,133,85,.075)');
-  glow.addColorStop(0.72, 'rgba(70,99,78,.03)');
+  glow.addColorStop(0, 'rgba(222,188,128,.15)');
+  glow.addColorStop(0.34, 'rgba(207,182,132,.07)');
+  glow.addColorStop(0.72, 'rgba(155,164,136,.03)');
   glow.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
@@ -600,8 +600,8 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, plan: FinaleScenePlan): voi
     baseY,
     Math.max(frame.width * 0.7, 180)
   );
-  baseGlow.addColorStop(0, 'rgba(202,197,168,.105)');
-  baseGlow.addColorStop(0.55, 'rgba(121,143,120,.045)');
+  baseGlow.addColorStop(0, 'rgba(174,173,139,.10)');
+  baseGlow.addColorStop(0.55, 'rgba(144,151,125,.05)');
   baseGlow.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.save();
   ctx.translate(0, baseY);
@@ -618,10 +618,10 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, plan: FinaleScenePlan): voi
 function drawSnowDrift(ctx: CanvasRenderingContext2D): void {
   // 压在树干根部的薄雪：桌面只在视口下缘露一点，竖屏时把整棵树安放在地面上
   const snow = ctx.createLinearGradient(0, 1038, 0, 1120);
-  snow.addColorStop(0, 'rgba(209,215,196,0)');
-  snow.addColorStop(0.32, 'rgba(209,215,196,.105)');
-  snow.addColorStop(0.68, 'rgba(195,204,187,.075)');
-  snow.addColorStop(1, 'rgba(186,197,183,.025)');
+  snow.addColorStop(0, 'rgba(255,253,248,0)');
+  snow.addColorStop(0.32, 'rgba(255,253,248,.56)');
+  snow.addColorStop(0.68, 'rgba(255,253,248,.4)');
+  snow.addColorStop(1, 'rgba(255,253,248,.12)');
   ctx.fillStyle = snow;
   ctx.beginPath();
   ctx.moveTo(-20, 1140);
@@ -630,7 +630,7 @@ function drawSnowDrift(ctx: CanvasRenderingContext2D): void {
   ctx.closePath();
   ctx.fill();
   // 雪脊上的一线冷光，只有很淡的一层，不把树脚画成白色台座
-  ctx.strokeStyle = 'rgba(220,225,208,.09)';
+  ctx.strokeStyle = 'rgba(121,139,120,.22)';
   ctx.lineWidth = 1.1;
   ctx.beginPath();
   ctx.moveTo(126, 1088);
@@ -655,10 +655,10 @@ function buildStaticLayer(plan: FinaleScenePlan): HTMLCanvasElement {
   drawSnowDrift(ctx);
   ctx.restore();
   drawForeground(ctx, plan);
-  // 给树下缘压一层很轻的暗雾，让最底部枝叶融进夜色
+  // 给树下缘轻轻融进纸色，别在底边留下一条生硬的切线
   const foot = ctx.createLinearGradient(0, plan.height * 0.82, 0, plan.height);
-  foot.addColorStop(0, 'rgba(4,12,9,0)');
-  foot.addColorStop(1, 'rgba(4,12,9,.25)');
+  foot.addColorStop(0, 'rgba(247,244,238,0)');
+  foot.addColorStop(1, 'rgba(247,244,238,.16)');
   ctx.fillStyle = foot;
   ctx.fillRect(0, plan.height * 0.82, plan.width, plan.height * 0.18);
   return layer;
@@ -701,7 +701,7 @@ function drawStar(
   const r = plan.star.radius;
 
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = 'source-over';
   const haloRadius = r * (4.2 + pulse * 0.16);
   ctx.globalAlpha = starT * (0.74 + pulse * 0.07);
   ctx.drawImage(halo, x - haloRadius, y - haloRadius, haloRadius * 2, haloRadius * 2);
@@ -712,11 +712,11 @@ function drawStar(
     ctx.rotate((Math.PI / 4) * i + 0.06);
     const half = r * (i % 2 === 0 ? 3.7 : 2.65);
     const ray = ctx.createLinearGradient(-half, 0, half, 0);
-    ray.addColorStop(0, 'rgba(255,221,157,0)');
-    ray.addColorStop(0.43, 'rgba(255,221,157,.05)');
-    ray.addColorStop(0.5, 'rgba(255,235,192,.34)');
-    ray.addColorStop(0.57, 'rgba(255,221,157,.05)');
-    ray.addColorStop(1, 'rgba(255,221,157,0)');
+    ray.addColorStop(0, 'rgba(190,154,95,0)');
+    ray.addColorStop(0.43, 'rgba(190,154,95,.05)');
+    ray.addColorStop(0.5, 'rgba(189,148,85,.38)');
+    ray.addColorStop(0.57, 'rgba(190,154,95,.05)');
+    ray.addColorStop(1, 'rgba(190,154,95,0)');
     ctx.fillStyle = ray;
     ctx.globalAlpha = starT * (0.72 + pulse * 0.1);
     ctx.fillRect(-half, -1.1, half * 2, 2.2);
@@ -741,15 +741,15 @@ function drawStar(
   }
   ctx.closePath();
   const body = ctx.createRadialGradient(-outer * 0.2, -outer * 0.28, 1, 0, 0, outer * 1.1);
-  body.addColorStop(0, '#fff9e8');
-  body.addColorStop(0.42, '#ffe2a0');
-  body.addColorStop(1, '#d89f49');
+  body.addColorStop(0, '#fff9eb');
+  body.addColorStop(0.44, '#f5dfae');
+  body.addColorStop(1, '#cfa05c');
   ctx.globalAlpha = starT;
   ctx.fillStyle = body;
   ctx.fill();
   ctx.lineJoin = 'round';
   ctx.lineWidth = 1.1;
-  ctx.strokeStyle = 'rgba(255,242,207,.7)';
+  ctx.strokeStyle = 'rgba(148,110,63,.66)';
   ctx.stroke();
   // 星光核：让大星不是一块平涂的黄，而是中间更亮、边缘稍沉
   ctx.scale(0.59, 0.59);
@@ -764,8 +764,8 @@ function drawStar(
   }
   ctx.closePath();
   const core = ctx.createRadialGradient(0, -outer * 0.1, 0, 0, 0, outer);
-  core.addColorStop(0, 'rgba(255,253,239,.86)');
-  core.addColorStop(1, 'rgba(255,237,187,0)');
+  core.addColorStop(0, 'rgba(255,254,247,.8)');
+  core.addColorStop(1, 'rgba(255,244,215,0)');
   ctx.fillStyle = core;
   ctx.fill();
   ctx.restore();
@@ -774,7 +774,7 @@ function drawStar(
 function createSnow(plan: FinaleScenePlan): Snowflake[] {
   const rng = mulberry32(hashSeed(plan.seed ^ 0x0f1a2e));
   const ratio = Math.sqrt((plan.width * plan.height) / (1440 * 900));
-  const farCount = clamp(Math.round((plan.compact ? 23 : 56) * ratio), 14, 88);
+  const farCount = clamp(Math.round((plan.compact ? 15 : 36) * ratio), 10, 60);
   const flakes: Snowflake[] = [];
   for (let i = 0; i < farCount; i++) {
     flakes.push({
@@ -785,10 +785,10 @@ function createSnow(plan: FinaleScenePlan): Snowflake[] {
       sway: 8 + rng() * 25,
       swaySpeed: 0.13 + rng() * 0.24,
       phase: rng() * TAU,
-      alpha: 0.16 + rng() * 0.34
+      alpha: 0.12 + rng() * 0.26
     });
   }
-  const nearCount = clamp(Math.round((plan.compact ? 5 : 12) * ratio), 4, 22);
+  const nearCount = clamp(Math.round((plan.compact ? 4 : 8) * ratio), 3, 16);
   for (let i = 0; i < nearCount; i++) {
     flakes.push({
       x: rng() * plan.width,
@@ -798,7 +798,7 @@ function createSnow(plan: FinaleScenePlan): Snowflake[] {
       sway: 16 + rng() * 34,
       swaySpeed: 0.22 + rng() * 0.3,
       phase: rng() * TAU,
-      alpha: 0.12 + rng() * 0.25
+      alpha: 0.08 + rng() * 0.17
     });
   }
   return flakes;
@@ -806,7 +806,7 @@ function createSnow(plan: FinaleScenePlan): Snowflake[] {
 
 function createMotes(plan: FinaleScenePlan): Mote[] {
   const rng = mulberry32(hashSeed(plan.seed ^ 0x3a19c7));
-  const count = plan.compact ? 10 : 24;
+  const count = plan.compact ? 7 : 16;
   return Array.from({ length: count }, () => ({
     x: plan.frame.x + (0.06 + rng() * 0.88) * plan.frame.width,
     y: plan.frame.y + (0.08 + rng() * 0.86) * plan.frame.height,
@@ -815,7 +815,7 @@ function createMotes(plan: FinaleScenePlan): Mote[] {
     sway: 8 + rng() * 22,
     swaySpeed: 0.18 + rng() * 0.34,
     phase: rng() * TAU,
-    alpha: 0.06 + rng() * 0.18
+    alpha: 0.04 + rng() * 0.13
   }));
 }
 
@@ -840,7 +840,7 @@ export function createFinalePainter(
   for (const tone of Object.keys(BULB_GLOWS) as FinaleLightTone[]) {
     glowSprites.set(tone, makeGlowSprite(BULB_GLOWS[tone][0], BULB_GLOWS[tone][1]));
   }
-  const starHalo = makeGlowSprite('rgba(255,236,190,.96)', 'rgba(238,189,107,.44)');
+  const starHalo = makeGlowSprite('rgba(246,214,151,.94)', 'rgba(220,173,99,.36)');
   let parallaxX = 0;
   let parallaxY = 0;
   let hasDrawn = false;
@@ -888,7 +888,7 @@ export function createFinalePainter(
       // 远雪和薄尘：慢、暗、只在画面上留一点空气
       ctx.save();
       ctx.translate(-shiftX * 0.42, -shiftY * 0.42);
-      ctx.fillStyle = '#ecE8d4';
+      ctx.fillStyle = '#b3a58f';
       for (let i = 0; i < flakes.length; i++) {
         const flake = flakes[i];
         if (i >= clamp(Math.round(flakes.length * 0.78), 12, 80)) break;
@@ -905,7 +905,6 @@ export function createFinalePainter(
       ctx.restore();
 
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
       ctx.translate(-shiftX * 0.28, -shiftY * 0.28);
       for (const mote of motes) {
         const cycleX = width + 70;
@@ -919,7 +918,6 @@ export function createFinalePainter(
 
       // 暖灯沿枝条从下向上亮起；此后只有部分灯轻轻呼吸
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
       for (const light of plan.lights) {
         const progress = clamp((light.y - FINALE_TREE.topY) / (FINALE_TREE.bottomY - FINALE_TREE.topY), 0, 1);
         const start = 0.42 + (1 - progress) * 0.92;
@@ -960,7 +958,7 @@ export function createFinalePainter(
       // 近处稍大的雪片压在最前，略带视差
       ctx.save();
       ctx.translate(-shiftX * 0.82, -shiftY * 0.82);
-      ctx.fillStyle = '#f0ecde';
+      ctx.fillStyle = '#a39783';
       const nearStart = clamp(Math.round(flakes.length * 0.78), 12, 80);
       for (let i = nearStart; i < flakes.length; i++) {
         const flake = flakes[i];

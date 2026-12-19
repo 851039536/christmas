@@ -1,15 +1,19 @@
 /* ==========================================================
-   冬季故事终章：铺满视口的冬夜纸艺树
-   画布负责树、灯与雪；这里的 DOM 只有题款、少量回忆吊坠和操作
+   冬季故事终章：铺满视口的纸上圣诞树
+   沿用全站的米白纸、松绿细线、旧金与宋体；不另起一套夜色主题
    ========================================================== */
 
 .finale {
-  --f-night: #07120e;
-  --f-cream: #f4ead5;
-  --f-cream-soft: #e8dcc4;
-  --f-gold: #d2b076;
-  --f-gold-soft: #f1d9a7;
-  --f-sage: #819784;
+  --f-ink: #443e35;
+  --f-ink-soft: #6f675b;
+  --f-muted: #8c8376;
+  --f-gold: #aa8a58;
+  --f-gold-soft: #c6aa7c;
+  --f-sage: #708673;
+  --f-paper: #f8f5ee;
+  --f-paper-hi: #fffdf8;
+  --f-paper-deep: #efeae0;
+  --f-line: rgba(112, 102, 84, .22);
   --f-ease: cubic-bezier(.22, .8, .24, 1);
 
   position: fixed;
@@ -20,10 +24,10 @@
   height: 100dvh;
   overflow: hidden;
   isolation: isolate;
-  color: var(--f-cream);
+  color: var(--f-ink);
   background:
-    radial-gradient(82% 74% at 50% 41%, #1c3b2e 0%, #122b22 34%, #0b1c17 64%, #060f0c 100%),
-    var(--f-night);
+    radial-gradient(78% 72% at 50% 38%, rgba(255, 253, 248, 1) 0%, rgba(248, 245, 238, .98) 42%, rgba(239, 234, 224, .98) 100%),
+    var(--f-paper);
   font-family: "Cormorant Garamond", "Songti SC", "Source Han Serif SC", "Noto Serif SC", Georgia, serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -35,11 +39,11 @@
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(86% 80% at 50% 48%, rgba(3, 10, 8, 0) 44%, rgba(2, 8, 6, .46) 100%),
-    linear-gradient(180deg, rgba(3, 11, 8, .42) 0%, rgba(3, 11, 8, 0) 16%, rgba(3, 11, 8, 0) 78%, rgba(2, 9, 7, .44) 100%);
+    radial-gradient(86% 82% at 50% 44%, rgba(122, 111, 91, 0) 46%, rgba(145, 131, 109, .085) 100%),
+    linear-gradient(180deg, rgba(255, 253, 248, .36) 0%, rgba(255, 253, 248, 0) 17%, rgba(255, 253, 248, 0) 79%, rgba(216, 207, 190, .22) 100%);
 }
 
-/* ---------- 画布、边缘与纸纹 ---------- */
+/* ---------- 画布、纸色渐隐与纸纹 ---------- */
 
 .finale__canvas {
   position: absolute;
@@ -63,7 +67,7 @@
   place-items: end center;
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(58% 60% at 50% 46%, rgba(207, 165, 96, .15), transparent 72%);
+  background: radial-gradient(58% 60% at 50% 46%, rgba(210, 183, 132, .12), transparent 72%);
 }
 
 .finale__fallback i {
@@ -71,16 +75,16 @@
   width: min(72vw, 77vh);
   height: 90vh;
   margin-bottom: -4vh;
-  opacity: .9;
+  opacity: .82;
   background:
-    radial-gradient(circle at 50% 7%, #ffe6ad 0 2.4%, rgba(255, 218, 150, .2) 2.6% 6%, transparent 6.2%),
-    linear-gradient(180deg, #426e55 0%, #254b38 38%, #153528 74%, #0d241c 100%);
+    radial-gradient(circle at 50% 7%, #e5c88f 0 2.2%, rgba(214, 180, 118, .22) 2.4% 6%, transparent 6.2%),
+    linear-gradient(180deg, #bcc8b8 0%, #cfd7ca 42%, #dfe3d8 76%, #e9e9df 100%);
   clip-path: polygon(
     50% 3%, 57% 20%, 55% 22%, 69% 39%, 65% 41%, 84% 66%, 78% 68%,
     97% 91%, 61% 88%, 60% 100%, 40% 100%, 39% 88%, 3% 91%, 22% 68%,
     16% 66%, 35% 41%, 31% 39%, 45% 22%, 43% 20%
   );
-  filter: drop-shadow(0 0 44px rgba(213, 169, 97, .16));
+  filter: drop-shadow(0 12px 26px rgba(112, 128, 111, .16));
 }
 
 .finale__scrim {
@@ -93,14 +97,14 @@
 
 .finale__scrim--top {
   top: 0;
-  height: clamp(120px, 23vh, 250px);
-  background: linear-gradient(180deg, rgba(3, 11, 8, .48) 0%, rgba(3, 11, 8, .18) 42%, rgba(3, 11, 8, 0) 100%);
+  height: clamp(110px, 21vh, 220px);
+  background: linear-gradient(180deg, rgba(251, 248, 242, .84) 0%, rgba(250, 247, 241, .4) 46%, rgba(250, 247, 241, 0) 100%);
 }
 
 .finale__scrim--bottom {
   bottom: 0;
-  height: clamp(120px, 24vh, 280px);
-  background: linear-gradient(0deg, rgba(2, 9, 7, .56) 0%, rgba(2, 9, 7, .2) 48%, rgba(2, 9, 7, 0) 100%);
+  height: clamp(110px, 22vh, 250px);
+  background: linear-gradient(0deg, rgba(244, 239, 230, .88) 0%, rgba(246, 242, 234, .42) 50%, rgba(248, 244, 237, 0) 100%);
 }
 
 .finale__grain {
@@ -108,13 +112,13 @@
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  opacity: .2;
-  mix-blend-mode: soft-light;
+  opacity: .1;
+  mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.75'/%3E%3C/svg%3E");
   background-size: 160px 160px;
 }
 
-/* ---------- 叠在画上的真实界面 ---------- */
+/* ---------- 叠在纸面上的真实界面 ---------- */
 
 .finale__inner {
   position: absolute;
@@ -142,14 +146,14 @@
   align-items: center;
   gap: 11px;
   margin: 0;
+  color: #9c8663;
   font-size: 10px;
   line-height: 1.4;
   letter-spacing: .32em;
-  color: rgba(225, 197, 148, .7);
 }
 
 .finale__eyebrow span {
-  color: var(--f-gold-soft);
+  color: #8a7250;
   letter-spacing: .24em;
 }
 
@@ -157,18 +161,18 @@
   display: block;
   width: clamp(20px, 2.4vw, 34px);
   height: 1px;
-  background: linear-gradient(90deg, rgba(235, 205, 149, .7), rgba(235, 205, 149, .08));
+  background: linear-gradient(90deg, rgba(166, 132, 84, .64), rgba(166, 132, 84, .05));
 }
 
 .finale__title {
   margin: clamp(8px, 1.2vh, 15px) 0 0;
+  color: #403b33;
   font-size: clamp(27px, 2.75vw, 41px);
   font-weight: 400;
   line-height: 1.18;
   letter-spacing: .2em;
   text-indent: -.04em;
-  color: var(--f-cream);
-  text-shadow: 0 2px 30px rgba(2, 9, 6, .65), 0 0 34px rgba(235, 200, 137, .16);
+  text-shadow: 0 1px 0 rgba(255, 254, 249, .72);
 }
 
 .finale__title:focus {
@@ -178,15 +182,15 @@
 .finale__sub {
   max-width: 27em;
   margin: clamp(9px, 1.4vh, 15px) 0 0;
-  color: rgba(234, 223, 203, .64);
+  color: rgba(102, 94, 81, .74);
   font-size: clamp(11px, .86vw, 13px);
   line-height: 1.9;
   letter-spacing: .08em;
   text-wrap: pretty;
-  text-shadow: 0 2px 16px rgba(2, 9, 6, .8);
+  text-shadow: 0 1px 0 rgba(255, 254, 249, .68);
 }
 
-/* ---------- 回忆吊坠：真人照片，但只是一枚小相框 ---------- */
+/* ---------- 回忆小相框：小、轻、形态各不相同 ---------- */
 
 .finale__lockets {
   position: absolute;
@@ -196,9 +200,10 @@
 }
 
 .finale__locket {
-  --frame-hi: #f4dfaa;
-  --frame-mid: #b58a52;
-  --frame-low: #664222;
+  --frame-line: #b59a6c;
+  --frame-soft: #efe3cd;
+  --frame-paper: #fffdf8;
+  --locket-radius: 50%;
 
   position: absolute;
   left: var(--locket-x);
@@ -210,7 +215,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--locket-radius);
   appearance: none;
   background: none;
   color: inherit;
@@ -224,15 +229,29 @@
 }
 
 .finale__locket.is-berry {
-  --frame-hi: #ebc0aa;
-  --frame-mid: #9c6156;
-  --frame-low: #59332d;
+  --frame-line: #b18379;
+  --frame-soft: #eedbd3;
 }
 
 .finale__locket.is-sage {
-  --frame-hi: #d9d8b7;
-  --frame-mid: #7b907a;
-  --frame-low: #3e5546;
+  --frame-line: #8f9f90;
+  --frame-soft: #dee5da;
+}
+
+.finale__locket.shape-square {
+  --locket-radius: 4px;
+}
+
+.finale__locket.shape-arch {
+  --locket-radius: calc(var(--locket-w) * .5) calc(var(--locket-w) * .5) 5px 5px;
+}
+
+.finale__locket.shape-oval {
+  --locket-radius: 50%;
+}
+
+.finale__locket.shape-stamp {
+  --locket-radius: 2px;
 }
 
 .finale__locket:hover,
@@ -244,13 +263,13 @@
 .finale__locket-thread {
   position: absolute;
   left: 50%;
-  bottom: calc(100% - 2px);
+  bottom: calc(100% - 1px);
   display: block;
   width: 1px;
-  height: clamp(22px, 4.6vh, 48px);
+  height: clamp(18px, 3.8vh, 40px);
   pointer-events: none;
   transform: translateX(-50%);
-  background: linear-gradient(0deg, rgba(231, 196, 131, .78), rgba(231, 196, 131, .05));
+  background: linear-gradient(0deg, rgba(144, 123, 88, .64), rgba(144, 123, 88, .07));
 }
 
 .finale__locket-thread::before {
@@ -258,12 +277,12 @@
   position: absolute;
   left: 50%;
   top: -2px;
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   transform: translateX(-50%);
-  background: #edd19a;
-  box-shadow: 0 0 8px rgba(255, 214, 144, .72);
+  background: #b99d6d;
+  box-shadow: 0 0 0 2px rgba(255, 253, 247, .5);
 }
 
 .finale__locket-frame {
@@ -272,39 +291,43 @@
   place-items: center;
   width: 100%;
   height: 100%;
-  padding: clamp(3px, .38vh, 5px);
-  overflow: hidden;
-  border-radius: 50%;
-  background:
-    conic-gradient(
-      from 212deg,
-      var(--frame-low) 0deg,
-      var(--frame-hi) 48deg,
-      var(--frame-mid) 105deg,
-      var(--frame-low) 172deg,
-      var(--frame-hi) 244deg,
-      var(--frame-mid) 302deg,
-      var(--frame-low) 360deg
-    );
+  padding: clamp(2px, .34vh, 4px);
+  border-radius: var(--locket-radius);
+  background: var(--frame-paper);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 244, 214, .34),
-    0 0 0 1px rgba(16, 13, 9, .62),
-    0 12px 26px -9px rgba(0, 0, 0, .84),
-    0 0 24px -9px rgba(240, 197, 120, .4);
+    0 0 0 1px var(--frame-line),
+    0 6px 13px -8px rgba(82, 69, 48, .42),
+    inset 0 1px 0 rgba(255, 255, 255, .86);
   transition: transform .36s var(--f-ease), box-shadow .36s ease;
+}
+
+.finale__locket.shape-stamp .finale__locket-frame {
+  padding: clamp(4px, .52vh, 6px);
+  background: var(--frame-soft);
+  box-shadow:
+    0 0 0 1px var(--frame-line),
+    0 0 0 2px var(--frame-paper),
+    0 0 0 3px var(--frame-line),
+    0 6px 13px -8px rgba(82, 69, 48, .4);
 }
 
 .finale__locket-frame::after {
   content: "";
   position: absolute;
-  inset: clamp(3px, .38vh, 5px);
+  inset: clamp(2px, .34vh, 4px);
   z-index: 2;
-  border-radius: 50%;
+  border-radius: inherit;
   pointer-events: none;
   box-shadow:
-    inset 0 0 0 1px rgba(28, 20, 12, .5),
-    inset 0 10px 17px rgba(255, 237, 190, .12),
-    inset 0 -12px 18px rgba(3, 11, 8, .28);
+    inset 0 0 0 1px rgba(88, 76, 57, .16),
+    inset 0 7px 12px rgba(255, 255, 255, .12),
+    inset 0 -8px 14px rgba(81, 70, 52, .1);
+}
+
+.finale__locket.shape-stamp .finale__locket-frame::after {
+  inset: clamp(4px, .52vh, 6px);
+  border-radius: 1px;
+  box-shadow: inset 0 0 0 1px rgba(255, 253, 247, .64);
 }
 
 .finale__locket-frame img {
@@ -312,36 +335,35 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  border-radius: 50%;
-  background: #1b3328;
-  filter: sepia(.1) saturate(.86) contrast(1.03) brightness(.84);
+  border-radius: inherit;
+  background: #e8e4d9;
+  filter: sepia(.06) saturate(.75) contrast(.96) brightness(1.02);
   transition: filter .3s ease, transform .5s var(--f-ease);
   user-select: none;
 }
 
 .finale__locket:hover .finale__locket-frame,
 .finale__locket:focus-visible .finale__locket-frame {
-  transform: scale(1.1);
+  transform: translateY(-2px) scale(1.08);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 249, 227, .6),
-    0 0 0 1px rgba(16, 13, 9, .62),
-    0 16px 30px -10px rgba(0, 0, 0, .88),
-    0 0 30px -4px rgba(247, 207, 134, .58);
+    0 0 0 1px var(--frame-line),
+    0 11px 19px -9px rgba(82, 69, 48, .48),
+    0 0 0 4px rgba(255, 253, 247, .5);
 }
 
 .finale__locket:hover .finale__locket-frame img,
 .finale__locket:focus-visible .finale__locket-frame img {
-  filter: sepia(.04) saturate(.97) contrast(1.02) brightness(.97);
+  filter: sepia(.02) saturate(.96) contrast(1.01) brightness(1.02);
   transform: scale(1.025);
 }
 
 .finale__locket:focus-visible .finale__locket-frame {
-  outline: 2px solid rgba(255, 235, 186, .94);
+  outline: 2px solid #a68759;
   outline-offset: 4px;
 }
 
 .finale__locket:active .finale__locket-frame {
-  transform: scale(1.03);
+  transform: translateY(-1px) scale(1.02);
 }
 
 .finale__locket-date {
@@ -350,19 +372,20 @@
   top: calc(100% + 8px);
   z-index: 3;
   padding: 4px 10px;
-  color: #f4ead5;
+  color: #5c5141;
   font-size: clamp(10px, 1.15vh, 11.5px);
   line-height: 1.4;
   letter-spacing: .1em;
   white-space: nowrap;
-  border: 1px solid rgba(231, 202, 151, .2);
+  border: 1px solid rgba(157, 131, 91, .28);
   border-radius: 999px;
-  background: rgba(5, 17, 13, .76);
+  background: rgba(255, 253, 247, .94);
+  box-shadow: 0 4px 12px -8px rgba(77, 64, 44, .3);
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, -4px);
   transition: opacity .24s ease, transform .24s var(--f-ease);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(6px);
 }
 
 .finale__locket:hover .finale__locket-date,
@@ -376,27 +399,27 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  color: rgba(239, 216, 173, .72);
-  font-size: clamp(8px, 1vh, 10px);
-  letter-spacing: .15em;
-  text-indent: .15em;
-  background: radial-gradient(circle at 46% 36%, #2d4e3e, #142b22 72%);
+  border-radius: inherit;
+  color: #8c806c;
+  font-size: clamp(7px, .95vh, 9px);
+  letter-spacing: .1em;
+  text-indent: .1em;
+  background: radial-gradient(circle at 46% 36%, #f5f1e7, #e7e3d7 78%);
 }
 
 .finale__locket-missing i {
   display: block;
-  width: 27%;
+  width: 24%;
   aspect-ratio: 1;
-  border: 1px solid rgba(239, 216, 173, .5);
+  border: 1px solid rgba(140, 124, 95, .56);
   border-radius: 50%;
-  background: linear-gradient(135deg, transparent 44%, rgba(239, 216, 173, .5) 46% 54%, transparent 56%);
+  background: linear-gradient(135deg, transparent 44%, rgba(140, 124, 95, .5) 46% 54%, transparent 56%);
 }
 
-/* ---------- 边角的题款式操作 ---------- */
+/* ---------- 边角题款：正文色，不用暗色浮层 ---------- */
 
 .finale__back {
   position: absolute;
@@ -411,7 +434,7 @@
   border: 0;
   appearance: none;
   background: none;
-  color: rgba(235, 223, 202, .68);
+  color: rgba(79, 72, 61, .7);
   font: inherit;
   font-size: 12px;
   line-height: 1;
@@ -436,13 +459,13 @@
 }
 
 .finale__back:hover {
-  color: #ffe9be;
+  color: #8c6e41;
 }
 
 .finale__back:focus-visible,
 .finale__action:focus-visible {
   border-radius: 2px;
-  outline: 2px solid rgba(255, 233, 184, .92);
+  outline: 2px solid #a38556;
   outline-offset: 5px;
 }
 
@@ -469,7 +492,7 @@
   border: 0;
   appearance: none;
   background: none;
-  color: rgba(235, 223, 202, .7);
+  color: rgba(79, 72, 61, .74);
   font: inherit;
   font-size: 12px;
   line-height: 1;
@@ -486,14 +509,14 @@
   right: 0;
   bottom: 4px;
   height: 1px;
-  background: linear-gradient(90deg, rgba(239, 208, 148, .6), rgba(239, 208, 148, .16));
+  background: linear-gradient(90deg, rgba(160, 127, 78, .64), rgba(160, 127, 78, .12));
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform .35s var(--f-ease);
 }
 
 .finale__action:hover {
-  color: #fff0cf;
+  color: #85673c;
 }
 
 .finale__action:hover::after {
@@ -501,14 +524,14 @@
 }
 
 .finale__action--album {
-  color: rgba(247, 230, 197, .86);
+  color: rgba(67, 60, 49, .84);
 }
 
 .finale__count {
   margin-left: 2px;
   padding-left: 8px;
-  border-left: 1px solid rgba(233, 206, 156, .25);
-  color: #e6c78d;
+  border-left: 1px solid rgba(144, 119, 81, .3);
+  color: #987a4c;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 11px;
   letter-spacing: .06em;
@@ -519,7 +542,7 @@
   display: block;
   width: 1px;
   height: 15px;
-  background: rgba(232, 210, 171, .2);
+  background: rgba(125, 109, 82, .22);
 }
 
 .finale__hint {
@@ -527,7 +550,7 @@
   left: clamp(22px, 3.4vw, 60px);
   bottom: calc(clamp(22px, 4.2vh, 42px) + env(safe-area-inset-bottom, 0px) + 15px);
   margin: 0;
-  color: rgba(220, 207, 182, .44);
+  color: rgba(108, 99, 83, .58);
   font-size: 10.5px;
   line-height: 1.6;
   letter-spacing: .13em;
@@ -549,12 +572,12 @@
 }
 
 @keyframes finaleLocketIn {
-  0% { opacity: 0; translate: 0 -22px; scale: .7; }
+  0% { opacity: 0; translate: 0 -16px; scale: .76; }
   62% { opacity: 1; }
   100% { opacity: 1; translate: 0 0; scale: 1; }
 }
 
-/* ---------- 大图查看层 ---------- */
+/* ---------- 大图查看层：一张摊在纸上的照片 ---------- */
 
 .finale-viewer {
   position: absolute;
@@ -563,10 +586,11 @@
   display: grid;
   place-items: center;
   padding: clamp(20px, 4vw, 56px);
+  color: var(--f-ink);
   background:
-    radial-gradient(64% 68% at 50% 42%, rgba(16, 43, 33, .95) 0%, rgba(6, 18, 14, .975) 60%, rgba(2, 9, 7, .99) 100%);
+    radial-gradient(64% 68% at 50% 42%, rgba(255, 253, 248, .975) 0%, rgba(247, 243, 235, .978) 62%, rgba(238, 232, 221, .988) 100%);
   animation: finaleViewerIn .3s ease both;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
 }
 
 .finale-viewer__panel {
@@ -592,13 +616,13 @@
   max-height: 70vh;
   padding: clamp(6px, .65vw, 11px);
   object-fit: contain;
-  background: #f0e7d5;
-  border: 1px solid rgba(236, 214, 177, .35);
-  border-radius: 1px;
+  background: #fffdf8;
+  border: 1px solid rgba(159, 135, 99, .3);
+  border-radius: 2px;
   box-shadow:
-    0 0 0 1px rgba(42, 29, 16, .32),
-    0 34px 80px -30px rgba(0, 0, 0, .92),
-    0 0 80px -36px rgba(226, 176, 99, .24);
+    0 0 0 1px rgba(255, 255, 255, .72),
+    0 28px 54px -30px rgba(78, 64, 42, .42),
+    0 7px 18px -12px rgba(78, 64, 42, .25);
 }
 
 .finale-viewer__figure figcaption {
@@ -607,14 +631,14 @@
   justify-content: center;
   gap: 8px 16px;
   margin-top: 16px;
-  color: rgba(237, 224, 201, .8);
+  color: #786e5f;
   font-size: 12px;
   line-height: 1.7;
   letter-spacing: .12em;
 }
 
 .finale-viewer__index {
-  color: var(--f-gold);
+  color: #9a7a49;
   font-family: Georgia, "Times New Roman", serif;
   letter-spacing: .16em;
   font-feature-settings: "lnum" 1, "tnum" 1;
@@ -629,16 +653,16 @@
   width: min(72vw, 520px);
   aspect-ratio: 4 / 3;
   padding: 28px;
-  text-align: center;
-  color: rgba(239, 219, 181, .86);
+  color: #6f6555;
   font-size: 15px;
   letter-spacing: .12em;
-  border: 1px solid rgba(226, 195, 139, .24);
-  background: radial-gradient(circle at 50% 40%, rgba(53, 86, 69, .7), rgba(14, 33, 25, .92) 76%);
+  text-align: center;
+  border: 1px dashed rgba(151, 128, 92, .46);
+  background: radial-gradient(circle at 50% 40%, #fbf8f1, #ebe5d9 82%);
 }
 
 .finale-viewer__missing small {
-  color: rgba(232, 217, 191, .5);
+  color: #948976;
   font-size: 11px;
   letter-spacing: .08em;
 }
@@ -653,11 +677,11 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid rgba(231, 202, 151, .42);
+  border: 1px solid rgba(151, 127, 90, .42);
   border-radius: 50%;
   appearance: none;
-  background: rgba(8, 26, 20, .94);
-  color: #f2e5cd;
+  background: rgba(255, 253, 248, .94);
+  color: #605444;
   cursor: pointer;
   transition: color .25s ease, background .25s ease, border-color .25s ease;
 }
@@ -675,9 +699,9 @@
 }
 
 .finale-viewer__close:hover {
-  color: #192b22;
-  border-color: var(--f-gold-soft);
-  background: var(--f-gold-soft);
+  color: #4b3e2c;
+  border-color: #ad9060;
+  background: #f2e7d3;
 }
 
 .finale-viewer__nav {
@@ -686,7 +710,7 @@
   justify-content: center;
   gap: 18px;
   margin-top: 14px;
-  color: rgba(219, 205, 180, .48);
+  color: #928774;
   font-size: 10px;
   line-height: 1.6;
   letter-spacing: .12em;
@@ -698,24 +722,24 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid rgba(231, 202, 151, .3);
+  border: 1px solid rgba(151, 127, 90, .36);
   border-radius: 50%;
   appearance: none;
-  background: rgba(242, 228, 201, .035);
-  color: #eee0c7;
+  background: rgba(255, 253, 248, .66);
+  color: #645848;
   cursor: pointer;
   transition: color .25s ease, background .25s ease, border-color .25s ease;
 }
 
 .finale-viewer__nav button:hover {
-  color: #192b22;
-  border-color: var(--f-gold-soft);
-  background: var(--f-gold-soft);
+  color: #4b3e2c;
+  border-color: #ad9060;
+  background: #f2e7d3;
 }
 
 .finale-viewer__close:focus-visible,
 .finale-viewer__nav button:focus-visible {
-  outline: 2px solid rgba(255, 235, 189, .94);
+  outline: 2px solid #a38556;
   outline-offset: 3px;
 }
 
@@ -855,7 +879,7 @@
   }
 }
 
-/* ---------- 减少动态效果：直接呈现亮好的树，信息与操作一个不少 ---------- */
+/* ---------- 减少动态效果：直接呈现最终纸面，信息与操作一个不少 ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .finale__head,

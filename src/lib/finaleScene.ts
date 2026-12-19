@@ -1,5 +1,5 @@
 import { TREE_FINALE } from '../config';
-import { hashSeed, mulberry32 } from './random';
+import { hashSeed, mulberry32, shuffle } from './random';
 
 /**
  * 终章场景的几何计划。画布与照片按钮都从这里取坐标，
@@ -19,6 +19,7 @@ export const FINALE_TREE = {
 
 export type FinaleLightTone = 'amber' | 'gold' | 'ivory' | 'rose';
 export type FinaleLocketTone = 'antique' | 'berry' | 'sage';
+export type FinaleLocketShape = 'circle' | 'square' | 'arch' | 'oval' | 'stamp';
 
 export interface FinaleFrame {
   /** 设计坐标原点在视口中的位置 */
@@ -48,6 +49,8 @@ export interface FinalePhotoAnchor {
   /** 入场错峰（秒） */
   delay: number;
   tone: FinaleLocketTone;
+  /** 每枚小相框的轮廓，整棵树上保持多样而不做成一排同款 */
+  shape: FinaleLocketShape;
 }
 
 export interface FinaleLight {
@@ -76,6 +79,7 @@ export interface FinaleScenePlan {
 const TAU = Math.PI * 2;
 const LOCKET_SALT = 0x7a3c91e5;
 const LIGHT_SALT = 0x2f7d4c63;
+const SHAPE_SALT = 0x0dd5a831;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
@@ -98,6 +102,19 @@ const COMPACT_ANCHORS = [
   { x: 690, y: 700 },
   { x: 500, y: 880 }
 ] as const;
+
+const WIDE_SHAPES: readonly FinaleLocketShape[] = [
+  'circle',
+  'circle',
+  'arch',
+  'arch',
+  'square',
+  'square',
+  'oval',
+  'oval',
+  'stamp'
+];
+const COMPACT_SHAPES: readonly FinaleLocketShape[] = ['circle', 'arch', 'square', 'oval', 'stamp'];
 
 /** 视口足够窄或矮时，照片吊坠减到五枚、树枝也画得疏一些。 */
 export function isCompactFinale(width: number, height: number): boolean {
@@ -125,9 +142,28 @@ export function fitFinaleFrame(width: number, height: number, compact: boolean):
   return { x, y, scale, width: stageWidth, height: stageHeight };
 }
 
-function locketWidth(width: number, height: number, compact: boolean): number {
-  if (compact) return Math.max(42, Math.min(60, Math.min(width * 0.125, height * 0.07)));
-  return Math.max(62, Math.min(96, Math.min(width * 0.052, height * 0.085)));
+function locketBaseSize(width: number, height: number, compact: boolean): number {
+  if (compact) return Math.max(36, Math.min(50, Math.min(width * 0.108, height * 0.06)));
+  return Math.max(46, Math.min(64, Math.min(width * 0.038, height * 0.06)));
+}
+
+function locketDimensions(
+  shape: FinaleLocketShape,
+  base: number
+): { width: number; height: number } {
+  switch (shape) {
+    case 'square':
+      return { width: round2(base * 0.94), height: round2(base * 0.94) };
+    case 'arch':
+      return { width: round2(base * 0.9), height: round2(base * 1.14) };
+    case 'oval':
+      return { width: round2(base * 0.82), height: round2(base * 1.08) };
+    case 'stamp':
+      return { width: round2(base * 0.96), height: round2(base * 1.08) };
+    case 'circle':
+    default:
+      return { width: round2(base), height: round2(base) };
+  }
 }
 
 /** 从已选照片中均匀挑出上树的几张，桶内位置由种子决定。 */
@@ -163,9 +199,10 @@ function planPhotoAnchors(
   if (!chosen.length) return [];
 
   const rng = mulberry32(hashSeed(seed ^ (LOCKET_SALT + 0x51)));
-  const lw = locketWidth(width, height, compact);
-  const lh = lw * 1.16;
-  const tones: FinaleLocketTone[] = ['antique', 'antique', 'sage', 'berry'];
+  const shapeRng = mulberry32(hashSeed(seed ^ SHAPE_SALT));
+  const shapes = shuffle(shapeRng, compact ? COMPACT_SHAPES : WIDE_SHAPES);
+  const base = locketBaseSize(width, height, compact);
+  const tones: FinaleLocketTone[] = ['antique', 'sage', 'antique', 'berry', 'sage'];
 
   return chosen.map((photoIndex, index) => {
     const slot = slots[Math.min(index, slots.length - 1)];
@@ -175,15 +212,18 @@ function planPhotoAnchors(
     const designX = slot.x + dx;
     const designY = slot.y + dy;
     const progress = Math.min(1, Math.max(0, (designY - 260) / 760));
+    const shape = shapes[index % shapes.length];
+    const size = locketDimensions(shape, base);
     return {
       photoIndex,
       x: round2(frame.x + designX * frame.scale),
       y: round2(frame.y + designY * frame.scale),
-      width: round2(lw),
-      height: round2(lh),
+      width: size.width,
+      height: size.height,
       tilt: round2((rng() - 0.5) * 7),
       delay: round2(0.55 + progress * 1.0 + index * 0.035),
-      tone: tones[Math.floor(rng() * tones.length)]
+      tone: tones[index % tones.length],
+      shape
     };
   });
 }
