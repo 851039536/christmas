@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { cssVars } from '../lib/styles';
 import { hashSeed, mulberry32 } from '../lib/random';
-import { sparklePath, starPath } from '../lib/sceneKit';
+import { snowflakePath, sparklePath, starPath } from '../lib/sceneKit';
+import { SWAG_VIEW, VINE_VIEW, buildSwag, buildVine } from '../lib/festiveDecor';
+import type { EdgeMotifKind } from '../lib/festiveDecor';
 
 interface Props {
   seed: number;
@@ -60,6 +62,13 @@ function cubicPoint(c: Curve, t: number): { x: number; y: number; tx: number; ty
 const r1 = (value: number): number => Math.round(value * 10) / 10;
 const r2 = (value: number): number => Math.round(value * 100) / 100;
 
+/** 边缘挂饰的线稿路径：雪花 / 四角星芒 / 五角星 */
+function edgeMotifPath(kind: EdgeMotifKind, size: number): string {
+  if (kind === 'snow') return snowflakePath(0, 0, size * 0.55);
+  if (kind === 'spark') return sparklePath(0, 0, size * 0.55);
+  return starPath(0, 0, size * 0.62, size * 0.26, 5);
+}
+
 interface Sprig {
   needles: { x1: number; y1: number; x2: number; y2: number }[];
   bulbs: { x: number; y: number; delay: number }[];
@@ -111,11 +120,14 @@ function buildSprig(seed: number): Sprig {
 
 /**
  * 冬季故事页桌面专属边缘装饰（≥1024px）：
- * 左上 / 右上各一段松枝、暖灯与垂挂彩球，底部两角雪堆与缓慢飘落的金尘。
+ * 左上 / 右上各一段松枝、暖灯与垂挂彩球，≥1200px 两侧垂藤松枝与底部松枝灯串，
+ * 底部两角雪堆（≥1280px）与缓慢飘落的金尘。
  * 纯装饰层，位于主景之下（z-index: 1），不接收指针事件；移动端由 CSS 隐藏。
  */
 export function FestiveEdges({ seed }: Props) {
   const sprig = useMemo(() => buildSprig(seed), [seed]);
+  const vine = useMemo(() => buildVine(seed), [seed]);
+  const swag = useMemo(() => buildSwag(seed), [seed]);
 
   return (
     <div className="edges" aria-hidden="true">
@@ -217,6 +229,104 @@ export function FestiveEdges({ seed }: Props) {
           ))}
         </svg>
       ))}
+
+      {/* 两侧垂藤松枝：1200–1699px 填补外缘留白，≥1700px 让位给两翼线稿 */}
+      {(['left', 'right'] as const).map((side) => (
+        <svg
+          key={`vine-${side}`}
+          className={`edges__vine edges__vine--${side}`}
+          viewBox={`0 0 ${VINE_VIEW.width} ${VINE_VIEW.height}`}
+          fill="none"
+          focusable="false"
+        >
+          <g className="edges__vine-bough">
+            <path className="edges__stem" d={vine.stem} />
+            {vine.needles.map((needle, index) => (
+              <path
+                key={index}
+                className="edges__needle"
+                d={`M${needle.x1} ${needle.y1}L${needle.x2} ${needle.y2}`}
+              />
+            ))}
+            {vine.bulbs.map((bulb, index) => (
+              <g
+                key={index}
+                className="edges__bulb"
+                style={cssVars({ '--edge-delay': `${bulb.delay}s` })}
+              >
+                <circle className="edges__bulb-halo" cx={bulb.x} cy={bulb.y} r="5" />
+                <circle className="edges__bulb-core" cx={bulb.x} cy={bulb.y} r="1.8" />
+              </g>
+            ))}
+            {vine.motifs.map((motif, index) => (
+              <g key={index} transform={`translate(${motif.x} ${motif.y}) rotate(${motif.rotate})`}>
+                <g
+                  className={`edges__motif edges__motif--${motif.tone} edges__motif--${motif.kind}`}
+                  style={cssVars({ '--edge-delay': `${motif.delay}s` })}
+                >
+                  <path d={edgeMotifPath(motif.kind, motif.size)} />
+                </g>
+              </g>
+            ))}
+          </g>
+        </svg>
+      ))}
+
+      {/* 底部松枝灯串：横跨两角雪堆之间的弧形松枝与垂挂小饰 */}
+      <svg
+        className="edges__swag"
+        viewBox={`0 0 ${SWAG_VIEW.width} ${SWAG_VIEW.height}`}
+        fill="none"
+        focusable="false"
+      >
+        <g className="edges__swag-bough">
+          {swag.stems.map((stem, index) => (
+            <path
+              key={index}
+              className={index === 0 ? 'edges__stem' : 'edges__stem edges__stem--soft'}
+              d={stem}
+            />
+          ))}
+          {swag.needles.map((needle, index) => (
+            <path
+              key={index}
+              className="edges__needle"
+              d={`M${needle.x1} ${needle.y1}L${needle.x2} ${needle.y2}`}
+            />
+          ))}
+          {swag.bulbs.map((bulb, index) => (
+            <g
+              key={index}
+              className="edges__bulb"
+              style={cssVars({ '--edge-delay': `${bulb.delay}s` })}
+            >
+              <circle className="edges__bulb-halo" cx={bulb.x} cy={bulb.y} r="4.4" />
+              <circle className="edges__bulb-core" cx={bulb.x} cy={bulb.y} r="1.6" />
+            </g>
+          ))}
+          {swag.motifs.map((motif, index) => (
+            <g key={index}>
+              <line
+                className="edges__thread"
+                x1={motif.x}
+                y1={motif.y}
+                x2={motif.x}
+                y2={motif.y + motif.hang}
+              />
+              <g
+                transform={`translate(${motif.x} ${motif.y + motif.hang}) rotate(${motif.rotate})`}
+              >
+                <g
+                  className={`edges__motif edges__motif--${motif.tone} edges__motif--${motif.kind}`}
+                  style={cssVars({ '--edge-delay': `${motif.delay}s` })}
+                >
+                  <path d={edgeMotifPath(motif.kind, motif.size)} />
+                </g>
+              </g>
+            </g>
+          ))}
+        </g>
+      </svg>
 
       {(['left', 'right'] as const).map((side) => (
         <svg

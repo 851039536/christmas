@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SEASONS as SEASON_THEMES } from '../config';
 import {
+  FLURRY_LEAD,
   SNOW_LAYERS,
   backgroundRecipe,
+  createFlurryFlakes,
   createSnowParticles,
+  flurryPeriod,
   pickAccent,
   recipeStyle,
   snowLayerCount
@@ -216,5 +219,69 @@ describe('createSnowParticles', () => {
       expect(east[i].vx - west[i].vx).toBeCloseTo(8 * spec.windFactor);
     }
     expect(make(0, 1, 2)[0].vy).toBeCloseTo(calm[0].vy * 2);
+  });
+});
+
+describe('冬季阵雪点缀', () => {
+  const make = (width = 1440, height = 900, density = 1, speed = 1, seed = 20261210) =>
+    createFlurryFlakes({ width, height, density, speed, rng: mulberry32(hashSeed(seed)) });
+
+  it('同种子结果完全一致', () => {
+    expect(make()).toEqual(make());
+  });
+
+  it('整阵同向，数量、位置、速度在范围内，色号交替', () => {
+    const countOf = (width: number): number =>
+      Math.round(Math.min(44, Math.max(16, Math.round(width / 42))) * 1);
+    for (const width of [390, 1440, 2560]) {
+      const flakes = make(width);
+      expect(flakes).toHaveLength(countOf(width));
+      expect(flakes.length).toBeGreaterThan(0);
+      const dir = Math.sign(flakes[0].vx);
+      for (const flake of flakes) {
+        expect(Math.sign(flake.vx)).toBe(dir);
+        expect(Math.abs(flake.vx)).toBeGreaterThanOrEqual(340);
+        expect(Math.abs(flake.vx)).toBeLessThanOrEqual(420);
+        expect(flake.vy).toBeGreaterThanOrEqual(70);
+        expect(flake.vy).toBeLessThanOrEqual(130);
+        expect(flake.y).toBeGreaterThanOrEqual(900 * 0.06);
+        expect(flake.y).toBeLessThanOrEqual(900 * 0.62);
+        expect([0, 1]).toContain(flake.layer);
+        expect(flake.life).toBeGreaterThan(0);
+        expect(flake.delay).toBeGreaterThanOrEqual(0);
+        expect(flake.delay).toBeLessThan(0.5);
+      }
+      expect(flakes.map((flake) => flake.tone)).toEqual(
+        flakes.map((_, index) => (index % 2 === 0 ? 0 : 1))
+      );
+    }
+  });
+
+  it('密度与速度倍率同向缩放数量与横向速度', () => {
+    const base = make(1440, 900, 1, 1);
+    expect(make(1440, 900, 1.28, 1).length).toBeGreaterThan(base.length);
+    expect(base.length).toBeGreaterThan(make(1440, 900, 0.78, 1).length);
+    const fast = make(1440, 900, 1, 2);
+    for (let i = 0; i < base.length; i++) {
+      expect(Math.abs(fast[i].vx)).toBeCloseTo(Math.abs(base[i].vx) * 2);
+    }
+  });
+
+  it('阵风周期足够长，每一阵都在下一阵开始前掠完', () => {
+    for (const width of [390, 768, 1440, 1920, 2560, 3440]) {
+      for (const speed of [0.86, 1, 1.18]) {
+        const flakes = make(width, 900, 1, speed);
+        const maxEnd = flakes.reduce(
+          (max, flake) => Math.max(max, FLURRY_LEAD + flake.delay + flake.life),
+          0
+        );
+        expect(maxEnd).toBeLessThan(flurryPeriod(width));
+      }
+    }
+  });
+
+  it('冬季点缀候选包含阵雪与流星', () => {
+    expect(SEASON_THEMES.winter.accents).toContain('flurry');
+    expect(SEASON_THEMES.winter.accents).toContain('meteors');
   });
 });

@@ -3,7 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  changePhotoDay,
   dateFromFileName,
+  deletePhotos,
   isImageBuffer,
   normalizeExifDate,
   pickTakenAt,
@@ -208,6 +210,163 @@ describe('syncManifest', () => {
         src: 'photos/plain-shot.png',
         takenAt: '2023-05-06',
         source: 'mtime'
+      });
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+async function readManifestItems(root: string): Promise<Array<Record<string, unknown>>> {
+  const manifest = JSON.parse(
+    await fs.readFile(path.join(root, 'src', 'generated', 'photos.json'), 'utf8')
+  ) as { items: Array<Record<string, unknown>> };
+  return manifest.items;
+}
+
+describe('手动设置照片日期', () => {
+  it('手动日期覆盖自动识别，重扫后保留，清除后恢复自动', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'seasonal-day-'));
+    try {
+      const dir = path.join(root, 'public', 'photos');
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(
+        path.join(dir, '20260101-demo.png'),
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
+      );
+      await syncManifest(root);
+
+      expect(await changePhotoDay(root, '20260101-demo.png', '2024-12-24')).toEqual({
+        ok: true,
+        files: ['photos/20260101-demo.png']
+      });
+      expect(await readManifestItems(root)).toEqual([
+        { src: 'photos/20260101-demo.png', takenAt: '2024-12-24', source: 'manual' }
+      ]);
+
+      await syncManifest(root);
+      expect(await readManifestItems(root)).toEqual([
+        { src: 'photos/20260101-demo.png', takenAt: '2024-12-24', source: 'manual' }
+      ]);
+
+      expect(await changePhotoDay(root, '20260101-demo.png', null)).toEqual({
+        ok: true,
+        files: ['photos/20260101-demo.png']
+      });
+      expect(await readManifestItems(root)).toEqual([
+        { src: 'photos/20260101-demo.png', takenAt: '2026-01-01', source: 'filename' }
+      ]);
+      expect(await fs.stat(path.join(dir, '.photo-days.json')).catch(() => null)).toBeNull();
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('拒绝非法日期与不存在的照片', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'seasonal-day-err-'));
+    try {
+      const dir = path.join(root, 'public', 'photos');
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(
+        path.join(dir, '20260101-demo.png'),
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
+      );
+
+      expect(await changePhotoDay(root, '20260101-demo.png', '2026-02-30')).toEqual({
+        ok: false,
+        status: 400,
+        error: '日期格式应为 YYYY-MM-DD'
+      });
+      expect(await changePhotoDay(root, 'missing.png', '2024-12-24')).toEqual({
+        ok: false,
+        status: 404,
+        error: '照片不存在'
+      });
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('清单同步时清理已删除文件的手动日期', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'seasonal-day-prune-'));
+    try {
+      const dir = path.join(root, 'public', 'photos');
+      await fs.mkdir(dir, { recursive: true });
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+      await fs.writeFile(path.join(dir, '20260101-a.png'), png);
+      await fs.writeFile(path.join(dir, '20260102-b.png'), png);
+      await changePhotoDay(root, '20260101-a.png', '2024-12-24');
+      await changePhotoDay(root, '20260102-b.png', '2024-12-25');
+
+      await fs.unlink(path.join(dir, '20260101-a.png'));
+      await syncManifest(root);
+
+      const overrides = JSON.parse(
+        await fs.readFile(path.join(dir, '.photo-days.json'), 'utf8')
+      ) as Record<string, string>;
+      expect(overrides).toEqual({ 'photos/20260102-b.png': '2024-12-25' });
+      expect(await readManifestItems(root)).toEqual([
+        { src: 'photos/20260102-b.png', takenAt: '2024-12-25', source: 'manual' }
+      ]);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('批量删除照片', () => {
+  it('一次删除多张并清理对应手动日期', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'seasonal-delete-'));
+    try {
+      const dir = path.join(root, 'public', 'photos');
+      await fs.mkdir(dir, { recursive: true });
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+      await fs.writeFile(path.join(dir, '20260101-a.png'), png);
+      await fs.writeFile(path.join(dir, '20260102-b.png'), png);
+      await fs.writeFile(path.join(dir, '20260103-c.png'), png);
+      await changePhotoDay(root, '20260101-a.png', '2024-12-24');
+      await changePhotoDay(root, '20260102-b.png', '2024-12-25');
+      await syncManifest(root);
+
+      const result = await deletePhotos(root, ['20260101-a.png', '20260102-b.png']);
+      expect(result).toEqual({
+        ok: true,
+        deleted: ['photos/20260101-a.png', 'photos/20260102-b.png'],
+        files: ['photos/20260103-c.png']
+      });
+
+      expect(await fs.stat(path.join(dir, '20260101-a.png')).catch(() => null)).toBeNull();
+      expect(await fs.stat(path.join(dir, '20260102-b.png')).catch(() => null)).toBeNull();
+      expect(await fs.stat(path.join(dir, '20260103-c.png')).catch(() => null)).not.toBeNull();
+      expect(await fs.stat(path.join(dir, '.photo-days.json')).catch(() => null)).toBeNull();
+      expect(await readManifestItems(root)).toEqual([
+        { src: 'photos/20260103-c.png', takenAt: '2026-01-03', source: 'filename' }
+      ]);
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it('忽略不存在的条目，全部不存在时返回 404', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'seasonal-delete-miss-'));
+    try {
+      const dir = path.join(root, 'public', 'photos');
+      await fs.mkdir(dir, { recursive: true });
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+      await fs.writeFile(path.join(dir, '20260101-a.png'), png);
+      await syncManifest(root);
+
+      const partial = await deletePhotos(root, ['missing.png', '20260101-a.png', '../evil.png']);
+      expect(partial).toEqual({
+        ok: true,
+        deleted: ['photos/20260101-a.png'],
+        files: []
+      });
+
+      expect(await deletePhotos(root, ['missing.png', '../evil.png'])).toEqual({
+        ok: false,
+        status: 404,
+        error: '照片不存在'
       });
     } finally {
       await fs.rm(root, { recursive: true, force: true });

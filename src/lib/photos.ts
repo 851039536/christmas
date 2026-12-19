@@ -2,7 +2,7 @@ import manifest from '../generated/photos.json';
 import type { PhotoMeta, PhotoSource } from '../types';
 import { groupPhotosByDay } from './photoDates';
 
-const SOURCES: readonly PhotoSource[] = ['exif', 'filename', 'mtime', 'none'];
+const SOURCES: readonly PhotoSource[] = ['exif', 'filename', 'mtime', 'manual', 'none'];
 
 function readItems(): PhotoMeta[] {
   const raw = (manifest as { items?: unknown }).items;

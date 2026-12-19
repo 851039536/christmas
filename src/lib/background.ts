@@ -1,5 +1,5 @@
 import { SEASONS } from '../config';
-import type { AccentKind, Particle, Season } from '../types';
+import type { AccentKind, FlurryFlake, Particle, Season } from '../types';
 import { clamp, roundTo } from './math';
 import { hashSeed, mulberry32 } from './random';
 
@@ -232,4 +232,58 @@ export function createSnowParticles({
     }
   }
   return particles;
+}
+
+/** 阵风开始前的静默时长（秒） */
+export const FLURRY_LEAD = 2;
+
+/** 阵雪循环周期（秒）：视口越宽雪片横掠越久，周期随之拉长，保证每阵结束才起下一阵 */
+export function flurryPeriod(width: number): number {
+  return 8 + clamp(width / 240, 2, 12);
+}
+
+export interface FlurryInput {
+  width: number;
+  height: number;
+  density: number;
+  speed: number;
+  rng: () => number;
+}
+
+/**
+ * 一阵斜风雪：整阵同向，同一波里错峰出发，从视口一侧横掠到另一侧。
+ * 数量随宽度与每日密度变化；约四成半画成小六出线描雪花，其余是暖茶灰小圆点。
+ */
+export function createFlurryFlakes({
+  width,
+  height,
+  density,
+  speed,
+  rng
+}: FlurryInput): FlurryFlake[] {
+  const rnd = (min: number, max: number): number => min + rng() * (max - min);
+  const dir = rng() < 0.5 ? 1 : -1;
+  const count = Math.round(clamp(width / 42, 16, 44) * density);
+  const flakes: FlurryFlake[] = [];
+  for (let i = 0; i < count; i++) {
+    const line = rng() < 0.45;
+    const vx = dir * rnd(340, 420) * speed;
+    flakes.push({
+      x: dir > 0 ? -30 - rng() * 140 : width + 30 + rng() * 140,
+      y: height * rnd(0.06, 0.62),
+      r: line ? rnd(2.2, 3.6) : rnd(1, 2.2),
+      vx,
+      vy: rnd(70, 130) * speed,
+      sway: rnd(8, 18),
+      ph: rng() * TAU,
+      spin: line ? rnd(0.6, 1.6) : 0,
+      rot: rng() * TAU,
+      a: line ? rnd(0.4, 0.55) : rnd(0.4, 0.56),
+      delay: rng() * 0.5,
+      life: (width + 300) / Math.abs(vx),
+      layer: line ? 1 : 0,
+      tone: i % 2 === 0 ? 0 : 1
+    });
+  }
+  return flakes;
 }

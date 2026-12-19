@@ -6,7 +6,7 @@ import { holidayOf } from '../lib/holidays';
 import { setPageTitle } from '../lib/pageTheme';
 import { pickPhotoPool, stepPhotoDay } from '../lib/photoDates';
 import { PHOTO_BY_DAY, PHOTO_DAY_LIST, STATIC_PHOTOS } from '../lib/photos';
-import { snowflakePath } from '../lib/sceneKit';
+import { sparklePath, snowflakePath, starPath } from '../lib/sceneKit';
 import { cssVars } from '../lib/styles';
 import { selectTreePhotos } from '../lib/treeFinale';
 import { buildWinterStory } from '../lib/winterStory';
@@ -14,6 +14,7 @@ import type { DayInfo } from '../types';
 import { useBackgroundCanvas } from '../hooks/useBackgroundCanvas';
 import { useBodyLive } from '../hooks/useBodyLive';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { usePointerParallax } from '../hooks/usePointerParallax';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { BackgroundCanvas } from './BackgroundCanvas';
 import { EmptyDay } from './EmptyDay';
@@ -49,6 +50,41 @@ const ACT_SPARKS = [
   { x: 60, y: 82, delay: 0.24, size: 3 },
   { x: -54, y: 78, delay: 0.26, size: 3.6 }
 ] as const;
+
+/** 桌面端中央星环雪轨（viewBox 560，环形半径 244）：旧金 / 松绿小节点按角度错落，随雪环缓慢公转 */
+type OrbitKind = 'dot' | 'snow' | 'spark' | 'star';
+
+interface OrbitNode {
+  angle: number;
+  kind: OrbitKind;
+  size: number;
+  tone: 'gold' | 'pine';
+  delay: number;
+}
+
+const ORBIT_RADIUS = 244;
+const ORBIT_CENTER = 280;
+const ORBIT_NODES: readonly OrbitNode[] = [
+  { angle: 8, kind: 'snow', size: 15, tone: 'gold', delay: -0.4 },
+  { angle: 38, kind: 'dot', size: 2.6, tone: 'pine', delay: -1.2 },
+  { angle: 68, kind: 'star', size: 11, tone: 'gold', delay: -2.1 },
+  { angle: 98, kind: 'dot', size: 2.2, tone: 'gold', delay: -0.8 },
+  { angle: 128, kind: 'spark', size: 12, tone: 'pine', delay: -1.7 },
+  { angle: 158, kind: 'dot', size: 2.8, tone: 'pine', delay: -2.6 },
+  { angle: 188, kind: 'snow', size: 13, tone: 'pine', delay: -3.1 },
+  { angle: 218, kind: 'dot', size: 2.2, tone: 'gold', delay: -1.4 },
+  { angle: 248, kind: 'star', size: 10, tone: 'gold', delay: -0.2 },
+  { angle: 278, kind: 'dot', size: 2.6, tone: 'pine', delay: -2.9 },
+  { angle: 308, kind: 'spark', size: 11, tone: 'gold', delay: -1.9 },
+  { angle: 338, kind: 'snow', size: 12, tone: 'gold', delay: -0.9 }
+];
+
+function orbitNodePath(kind: OrbitKind, size: number): string {
+  if (kind === 'snow') return snowflakePath(0, 0, size * 0.56);
+  if (kind === 'spark') return sparklePath(0, 0, size * 0.55);
+  if (kind === 'star') return starPath(0, 0, size * 0.62, size * 0.26, 5);
+  return '';
+}
 
 /** 桌面端左栏八幕目录的小型线稿符号（与冬季主景同一套细线语汇） */
 function ActGlyph({ index }: { index: number }) {
@@ -133,6 +169,7 @@ export function WinterStoryPage({ day, isPinned, active, onReplay }: Props) {
   const nextPhoto = useMemo(() => stepPhotoDay(day.key, PHOTO_DAY_LIST, 1), [day.key]);
   const photoIndex = PHOTO_DAY_LIST.indexOf(day.key);
   const prefersReduced = useReducedMotion();
+  usePointerParallax(!prefersReduced);
   const anim = useMemo(() => buildDayPlan(day, pool).anim, [day, pool]);
 
   const [runId, setRunId] = useState(0);
@@ -469,6 +506,49 @@ export function WinterStoryPage({ day, isPinned, active, onReplay }: Props) {
             </nav>
 
             <div className={`story__center${showWish ? ' has-wish' : ''}`}>
+              {/* 桌面端中央常驻舞台背景：微点阵 + 呼吸暖光 + 星环雪轨（不随切幕重挂载） */}
+              <div className="story__backdrop" aria-hidden="true">
+                <svg className="story__orbit" viewBox="0 0 560 560" fill="none" focusable="false">
+                  <circle
+                    className="story__orbit-path"
+                    cx={ORBIT_CENTER}
+                    cy={ORBIT_CENTER}
+                    r={ORBIT_RADIUS}
+                  />
+                  <circle
+                    className="story__orbit-path story__orbit-path--inner"
+                    cx={ORBIT_CENTER}
+                    cy={ORBIT_CENTER}
+                    r={ORBIT_RADIUS - 14}
+                  />
+                  <g className="story__orbit-ring">
+                    {ORBIT_NODES.map((node, index) => {
+                      const rad = (node.angle * Math.PI) / 180;
+                      return (
+                        <g
+                          key={index}
+                          className={`story__orbit-node is-${node.tone}`}
+                          transform={`translate(${(ORBIT_CENTER + Math.cos(rad) * ORBIT_RADIUS).toFixed(1)} ${(ORBIT_CENTER + Math.sin(rad) * ORBIT_RADIUS).toFixed(1)})`}
+                          style={cssVars({ '--orbit-delay': `${node.delay}s` })}
+                        >
+                          {node.kind === 'dot' ? (
+                            <circle r={node.size} fill="currentColor" />
+                          ) : (
+                            <path
+                              d={orbitNodePath(node.kind, node.size)}
+                              stroke="currentColor"
+                              strokeWidth="1"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              fill={node.kind === 'spark' ? 'currentColor' : 'none'}
+                            />
+                          )}
+                        </g>
+                      );
+                    })}
+                  </g>
+                </svg>
+              </div>
               <div className="story__view" data-dir={stepDir} key={`${runId}-${wave}-${act.id}`}>
                 <div className="story__scene">
                   <span className="story__aura" aria-hidden="true" />

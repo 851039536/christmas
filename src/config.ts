@@ -181,6 +181,6 @@ export const SEASONS: Record<Season, SeasonTheme> = {
       'winter-village',
       'winter-lantern'
     ],
-    accents: ['aurora', 'bokeh', 'none']
+    accents: ['flurry', 'aurora', 'meteors', 'bokeh', 'none']
   }
 };

@@ -25,6 +25,7 @@
 }
 
 .story__center {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -461,12 +462,26 @@
     text-align: center;
   }
 
+  /* 中景高度统一由 --scene-h 驱动：svg.scene 与中央舞台背景共用同一高度基准 */
+  .story__center {
+    --scene-h: min(44vh, 540px);
+  }
+  .story__center.has-wish {
+    --scene-h: min(calc(44vh - 56px), 484px);
+  }
+  .story--lunar .story__center:not(.has-wish) {
+    --scene-h: min(calc(44vh - 20px), 520px);
+  }
+  .story--lunar .story__center.has-wish {
+    --scene-h: min(calc(44vh - 64px), 476px);
+  }
+
   .stage--story .scene-wrap {
     max-width: min(420px, 32vw);
   }
   .stage--story svg.scene {
     width: auto;
-    height: min(44vh, 540px);
+    height: var(--scene-h);
     max-height: none;
     max-width: min(420px, 30vw);
   }
@@ -474,42 +489,133 @@
 
 /* 高屏（≥900px 高）再放大一档，1280×720 等短屏保持克制，避免挤出页脚 */
 @media (min-width: 1024px) and (min-height: 900px) {
+  .story__center {
+    --scene-h: min(50vh, 600px);
+  }
+  .story__center.has-wish {
+    --scene-h: min(calc(50vh - 56px), 544px);
+  }
+  .story--lunar .story__center:not(.has-wish) {
+    --scene-h: min(calc(50vh - 20px), 580px);
+  }
+  .story--lunar .story__center.has-wish {
+    --scene-h: min(calc(50vh - 64px), 536px);
+  }
   .stage--story .scene-wrap {
     max-width: min(440px, 32vw);
   }
-  .stage--story svg.scene {
-    height: min(50vh, 600px);
+}
+
+/* ---- 桌面端中央常驻舞台（≥1024px）：暖光聚光 + 微点阵底纹 + 星环雪轨 ----
+   参考 GitHub 首页的中央聚光与轨道视觉，用纸面细线与旧金 / 松绿绘制。
+   舞台挂在 .story__center 上、不随切幕重挂载，旋转与呼吸不会每幕重置。 */
+.story__backdrop {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .story__backdrop {
+    display: block;
+    position: absolute;
+    left: 50%;
+    top: calc(var(--scene-h, min(44vh, 540px)) / 2 + 6px);
+    z-index: 0;
+    width: min(100%, max(320px, calc(var(--scene-h, min(44vh, 540px)) + 40px)));
+    aspect-ratio: 1;
+    pointer-events: none;
+    translate: calc(-50% + var(--parallax-x, 0) * -10px)
+      calc(-50% + var(--parallax-y, 0) * -7px);
+  }
+
+  /* 微点阵底纹：像纸上的细网格，只在中景周围淡淡浮现，不抢线稿主景 */
+  .story__backdrop::before {
+    content: "";
+    position: absolute;
+    inset: -18%;
+    border-radius: 50%;
+    background-image: radial-gradient(rgba(178, 145, 90, .34) 1px, transparent 1.3px);
+    background-size: 20px 20px;
+    -webkit-mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .7) 44%, transparent 74%);
+    mask-image: radial-gradient(closest-side, #000 0%, rgba(0, 0, 0, .7) 44%, transparent 74%);
+    opacity: .5;
+  }
+
+  /* 常驻暖光：呼吸式明暗，让中景像被一盏小灯照着 */
+  .story__backdrop::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 190%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      rgba(255, 253, 248, .72) 0%,
+      rgba(255, 246, 224, .4) 36%,
+      rgba(226, 196, 122, .12) 60%,
+      rgba(226, 196, 122, 0) 76%
+    );
+    transform: translate(-50%, -50%);
+    animation: storySpot 9s ease-in-out infinite alternate;
+  }
+
+  .story__view,
+  .story__nav {
+    position: relative;
+    z-index: 1;
+  }
+
+  .story__orbit {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .story__orbit-path {
+    stroke: rgba(178, 145, 90, .34);
+    stroke-width: 1;
+    stroke-dasharray: 1 7;
+    stroke-linecap: round;
+  }
+
+  .story__orbit-path--inner {
+    stroke: rgba(178, 145, 90, .12);
+    stroke-dasharray: none;
+  }
+
+  .story__orbit-ring {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: storyOrbit 140s linear infinite;
+  }
+
+  .story__orbit-node {
+    animation: orbitTwinkle 4.6s ease-in-out var(--orbit-delay, 0s) infinite alternate;
+  }
+  .story__orbit-node.is-gold {
+    color: var(--gold);
+  }
+  .story__orbit-node.is-pine {
+    color: var(--pine);
   }
 }
 
-/* 末幕收尾祝词多占一行：主景相应让出这一行加安全边距的高度，保证文案、导航与页脚不重叠 */
-@media (min-width: 1024px) {
-  .story__center.has-wish svg.scene {
-    height: min(calc(44vh - 56px), 484px);
-  }
-}
-@media (min-width: 1024px) and (min-height: 900px) {
-  .story__center.has-wish svg.scene {
-    height: min(calc(50vh - 56px), 544px);
-  }
+@keyframes storySpot {
+  0% { opacity: .8; transform: translate(-50%, -50%) scale(.98); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1.045); }
 }
 
-/* 农历节日页眉多出农历小字：宽屏主景再让出一档高度（含末幕祝词） */
-@media (min-width: 1024px) {
-  .story--lunar .story__center:not(.has-wish) svg.scene {
-    height: min(calc(44vh - 20px), 520px);
-  }
-  .story--lunar .story__center.has-wish svg.scene {
-    height: min(calc(44vh - 64px), 476px);
-  }
+@keyframes storyOrbit {
+  to { transform: rotate(360deg); }
 }
-@media (min-width: 1024px) and (min-height: 900px) {
-  .story--lunar .story__center:not(.has-wish) svg.scene {
-    height: min(calc(50vh - 20px), 580px);
-  }
-  .story--lunar .story__center.has-wish svg.scene {
-    height: min(calc(50vh - 64px), 536px);
-  }
+
+@keyframes orbitTwinkle {
+  0% { opacity: .38; }
+  100% { opacity: .95; }
 }
 
 .story__rail-title {
@@ -806,8 +912,14 @@
   .story__snap,
   .story__aura,
   .story__aura::after,
-  .story__act-ring-fill {
+  .story__act-ring-fill,
+  .story__backdrop::after,
+  .story__orbit-ring,
+  .story__orbit-node {
     animation: none !important;
+  }
+  .story__orbit-node {
+    opacity: .72;
   }
   .story__sparkles {
     display: none;

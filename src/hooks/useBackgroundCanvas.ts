@@ -3,9 +3,12 @@ import type { RefObject } from 'react';
 import { SEASONS, TIMELINE } from '../config';
 import {
   ACCENT_SALT,
+  FLURRY_LEAD,
   SEASON_SALT,
   backgroundRecipe,
+  createFlurryFlakes,
   createSnowParticles,
+  flurryPeriod,
   pickAccent
 } from '../lib/background';
 import { clamp } from '../lib/math';
@@ -92,7 +95,12 @@ function buildAccent(
   density: number,
   speed: number
 ): AccentDeco {
-  const accent: AccentDeco = { aurora: [], meteors: [], bokeh: [], wind: [] };
+  const accent: AccentDeco = { aurora: [], meteors: [], bokeh: [], wind: [], flurry: [] };
+
+  if (kind === 'flurry') {
+    accent.flurry = createFlurryFlakes({ width: W, height: H, density, speed, rng });
+    return accent;
+  }
 
   if (kind === 'aurora') {
     for (let i = 0; i < 3; i++) {
@@ -281,6 +289,81 @@ function snowFork(
   ctx.lineTo(bx + fx - sx, by + fy - sy);
 }
 
+/** 画一片雪：layer 0 是暖茶灰圆点，1 / 2 是六出线描雪花（近层多一对分叉与中心点） */
+function drawSnowShape(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  rot: number,
+  layer: number,
+  tone: number,
+  theme: CanvasTheme
+): void {
+  if (layer === 0) {
+    ctx.fillStyle = theme.dust;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+    return;
+  }
+  // 每条主臂在 46%（近层）/ 56%（中层）处生出一对短分叉；近层再加一对小分叉与中心点
+  const near = layer === 2;
+  ctx.strokeStyle = tone === 1 ? (theme.particleAlt ?? theme.particle) : theme.particle;
+  ctx.lineWidth = near ? 0.95 : 0.75;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let arm = 0; arm < 6; arm++) {
+    const ang = rot + (arm * Math.PI) / 3;
+    const ux = Math.cos(ang);
+    const uy = Math.sin(ang);
+    const nx = -uy;
+    const ny = ux;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + ux * r, y + uy * r);
+    if (near) {
+      const l1 = r * 0.3;
+      snowFork(
+        ctx,
+        x + ux * r * 0.46,
+        y + uy * r * 0.46,
+        ux * l1 * 0.78,
+        uy * l1 * 0.78,
+        nx * l1 * 0.62,
+        ny * l1 * 0.62
+      );
+      const l2 = r * 0.2;
+      snowFork(
+        ctx,
+        x + ux * r * 0.76,
+        y + uy * r * 0.76,
+        ux * l2 * 0.78,
+        uy * l2 * 0.78,
+        nx * l2 * 0.62,
+        ny * l2 * 0.62
+      );
+    } else {
+      const len = r * 0.34;
+      snowFork(
+        ctx,
+        x + ux * r * 0.56,
+        y + uy * r * 0.56,
+        ux * len * 0.78,
+        uy * len * 0.78,
+        nx * len * 0.62,
+        ny * len * 0.62
+      );
+    }
+  }
+  ctx.stroke();
+  if (near) {
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(0.6, r * 0.13), 0, TAU);
+    ctx.stroke();
+  }
+}
+
 function drawParticle(
   ctx: CanvasRenderingContext2D,
   p: Particle,
@@ -290,51 +373,17 @@ function drawParticle(
 ): void {
   ctx.globalAlpha = alpha;
   if (p.kind === 'snow') {
-    // 远层：暖茶灰小圆点，和微尘一起铺出"远处细雪"的空气感
-    if (p.layer === 0) {
-      ctx.fillStyle = theme.dust;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, TAU);
-      ctx.fill();
-      return;
-    }
-    // 中 / 近层：六出雪花，每条主臂在 55% 半径处长出一对短分叉；近层再加一对小分叉与中心点
-    const near = p.layer === 2;
-    const r = p.r;
-    ctx.strokeStyle = p.tone === 1 ? (theme.particleAlt ?? theme.particle) : theme.particle;
-    ctx.lineWidth = near ? 0.95 : 0.75;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    for (let arm = 0; arm < 6; arm++) {
-      const ang = p.rot + (arm * Math.PI) / 3;
-      const ux = Math.cos(ang);
-      const uy = Math.sin(ang);
-      const nx = -uy;
-      const ny = ux;
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x + ux * r, p.y + uy * r);
-      if (near) {
-        const b1x = p.x + ux * r * 0.46;
-        const b1y = p.y + uy * r * 0.46;
-        const l1 = r * 0.3;
-        snowFork(ctx, b1x, b1y, ux * l1 * 0.78, uy * l1 * 0.78, nx * l1 * 0.62, ny * l1 * 0.62);
-        const b2x = p.x + ux * r * 0.76;
-        const b2y = p.y + uy * r * 0.76;
-        const l2 = r * 0.2;
-        snowFork(ctx, b2x, b2y, ux * l2 * 0.78, uy * l2 * 0.78, nx * l2 * 0.62, ny * l2 * 0.62);
-      } else {
-        const bx = p.x + ux * r * 0.56;
-        const by = p.y + uy * r * 0.56;
-        const len = r * 0.34;
-        snowFork(ctx, bx, by, ux * len * 0.78, uy * len * 0.78, nx * len * 0.62, ny * len * 0.62);
+    const layer = p.layer ?? 0;
+    drawSnowShape(ctx, p.x, p.y, p.r, p.rot, layer, p.tone ?? 0, theme);
+    // 近层雪花偶尔闪一下四角雪光，像晶面刚好接住光
+    if (layer === 2) {
+      const flash = Math.sin(elapsed * 1.05 + p.ph * 1.7);
+      if (flash > 0.88) {
+        const peak = (flash - 0.88) / 0.12;
+        ctx.globalAlpha = Math.min(0.8, alpha * 1.8) * peak;
+        drawSparkle(ctx, p.x, p.y, p.r * 1.7, theme.star);
+        ctx.globalAlpha = alpha;
       }
-    }
-    ctx.stroke();
-    if (near) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, Math.max(0.6, r * 0.13), 0, TAU);
-      ctx.stroke();
     }
     return;
   }
@@ -419,13 +468,15 @@ export function useBackgroundCanvas({
       particles: [],
       horizon: [],
       halo: null,
-      accent: { aurora: [], meteors: [], bokeh: [], wind: [] },
+      accent: { aurora: [], meteors: [], bokeh: [], wind: [], flurry: [] },
       groundY: 0
     };
 
     let W = 0;
     let H = 0;
     let DPR = 1;
+    /** 阵雪循环周期（秒），随视口宽度在 doResize 里重算 */
+    let flurryLoop = 12;
     let t0 = performance.now();
     let last = t0;
     let raf = 0;
@@ -560,6 +611,7 @@ export function useBackgroundCanvas({
       canvas.height = Math.round(H * DPR);
       canvas.style.width = `${W}px`;
       canvas.style.height = `${H}px`;
+      flurryLoop = flurryPeriod(W);
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       measure();
       buildDeco();
@@ -701,6 +753,22 @@ export function useBackgroundCanvas({
         }
 
         drawParticle(ctx, p, Math.min(1, p.a * pa), theme, elapsed);
+      }
+
+      // 阵雪：一阵风斜扫过画面，位置由阵风周期封闭求值，重播 / 缩放后自然重新起阵
+      if (accentAlpha > 0 && deco.accent.flurry.length > 0) {
+        const head = elapsed % flurryLoop;
+        for (let i = 0; i < deco.accent.flurry.length; i++) {
+          const f = deco.accent.flurry[i];
+          const local = head - FLURRY_LEAD - f.delay;
+          if (local <= 0 || local >= f.life) continue;
+          const env =
+            smooth(clamp(local / 0.25, 0, 1)) * smooth(clamp((f.life - local) / 0.35, 0, 1));
+          const x = f.x + f.vx * local + Math.sin(local * 3.1 + f.ph) * f.sway;
+          const y = f.y + f.vy * local + Math.cos(local * 2.3 + f.ph) * f.sway * 0.6;
+          ctx.globalAlpha = Math.min(1, f.a * env * accentAlpha);
+          drawSnowShape(ctx, x, y, f.r, f.rot + f.spin * local, f.layer, f.tone, theme);
+        }
       }
 
       // 光斑：最上层的柔光点

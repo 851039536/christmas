@@ -50,6 +50,59 @@
   margin: 0 auto;
 }
 
+.upload__day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: #8f8779;
+}
+.upload__day input[type='date'] {
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper-hi, #fffdf8);
+  color: #7d7468;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: .06em;
+}
+.upload__day input[type='date']:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+}
+.upload__day input[type='date']:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.upload__day small {
+  font-size: 10px;
+  letter-spacing: .06em;
+  color: #a49b8e;
+}
+.upload__day button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b3a698;
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: color .25s;
+}
+.upload__day button:hover:not(:disabled) {
+  color: var(--gold);
+}
+.upload__day button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
 .upload__drop {
   display: grid;
   place-items: center;
@@ -250,6 +303,54 @@
   font-family: inherit;
   color: var(--gold);
 }
+.upload__bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: -6px 0 18px;
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: #8f8779;
+}
+.upload__select-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.upload__select-all input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.upload__bulk-count {
+  color: #a49b8e;
+}
+.upload__bulk-delete {
+  margin-left: auto;
+  padding: 6px 16px;
+  border: 1px solid #d8b7a8;
+  border-radius: 999px;
+  background: var(--paper-hi, #fffdf8);
+  color: #a76b54;
+  font-family: inherit;
+  font-size: 10.5px;
+  letter-spacing: .16em;
+  cursor: pointer;
+  transition: background .25s, color .25s, border-color .25s, opacity .25s;
+}
+.upload__bulk-delete:hover:not(:disabled) {
+  background: #b97b63;
+  border-color: #b97b63;
+  color: var(--paper-hi, #fffdf8);
+}
+.upload__bulk-delete:disabled {
+  opacity: .45;
+  cursor: default;
+}
 .upload__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
@@ -258,6 +359,35 @@
 .upload__item {
   position: relative;
   margin: 0;
+}
+.upload__select {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(255, 253, 248, .86);
+  cursor: pointer;
+  transition: border-color .25s, background .25s;
+}
+.upload__select:hover {
+  border-color: var(--gold);
+}
+.upload__select input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.upload__item.is-selected img {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(178, 145, 90, .22);
 }
 .upload__badge {
   position: absolute;
@@ -293,8 +423,36 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.upload__item button {
+.upload__item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   margin-top: 6px;
+}
+.upload__date {
+  width: 110px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 253, 248, .72);
+  color: #9a9186;
+  font-family: inherit;
+  font-size: 9px;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.upload__date:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+}
+.upload__date:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.upload__item button {
   padding: 0;
   border: 0;
   background: none;
@@ -308,6 +466,10 @@
 .upload__item button:hover:not(:disabled) {
   color: var(--gold);
 }
+.upload__item button:disabled {
+  opacity: .55;
+  cursor: default;
+}
 
 @media (max-width: 640px) {
   .upload {
@@ -316,6 +478,9 @@
   .upload__grid {
     grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 16px 10px;
+  }
+  .upload__bulk-delete {
+    margin-left: 0;
   }
 }
 

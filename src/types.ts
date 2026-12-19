@@ -84,7 +84,7 @@ export type DrawOrder = 'forward' | 'reverse' | 'split';
 export type ParticleKind = 'petal' | 'leaf' | 'snow' | 'firefly';
 
 /** 每日背景点缀层：与季节粒子叠加，由日期种子从季节候选中挑一个 */
-export type AccentKind = 'none' | 'aurora' | 'meteors' | 'bokeh' | 'wind';
+export type AccentKind = 'none' | 'aurora' | 'meteors' | 'bokeh' | 'wind' | 'flurry';
 
 export interface DayInfo {
   year: number;
@@ -115,7 +115,7 @@ export interface AnimPreset {
   drawOrder: DrawOrder;
 }
 
-export type PhotoSource = 'exif' | 'filename' | 'mtime' | 'none';
+export type PhotoSource = 'exif' | 'filename' | 'mtime' | 'manual' | 'none';
 
 export interface PhotoMeta {
   /** 相对 public/ 的 URL，例如 photos/a.jpg */
@@ -267,11 +267,35 @@ export interface WindRibbon {
   width: number;
 }
 
+/** 阵雪：一阵同向斜扫的细雪，每一片按封闭公式在阵风窗口内从视口一侧掠到另一侧 */
+export interface FlurryFlake {
+  /** 阵风出发位置（起点在视口外） */
+  x: number;
+  y: number;
+  r: number;
+  vx: number;
+  vy: number;
+  /** 卷动摆幅（px） */
+  sway: number;
+  ph: number;
+  spin: number;
+  rot: number;
+  a: number;
+  /** 同一阵风里错峰出发的延迟（秒） */
+  delay: number;
+  /** 从进场到离场的存活时长（秒） */
+  life: number;
+  /** 0 远层圆点 / 1 线描小雪花 */
+  layer: 0 | 1;
+  tone: 0 | 1;
+}
+
 export interface AccentDeco {
   aurora: AuroraBand[];
   meteors: Meteor[];
   bokeh: Bokeh[];
   wind: WindRibbon[];
+  flurry: FlurryFlake[];
 }
 
 export interface Deco {

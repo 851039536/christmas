@@ -21,6 +21,7 @@
   height: auto;
   overflow: visible;
   transform-origin: 50% 50%;
+  translate: calc(var(--parallax-x, 0) * 8px) calc(var(--parallax-y, 0) * 5px);
 }
 
 .edges__corner--right {
@@ -115,6 +116,93 @@
   animation: edgeSpark 3.8s ease-in-out var(--edge-delay, 0s) infinite alternate;
 }
 
+/* ---- 两侧垂藤松枝（1200–1699px，超宽屏让位给两翼线稿）与底部松枝灯串（≥1200px） ---- */
+.edges__vine,
+.edges__swag {
+  position: absolute;
+  overflow: visible;
+  display: none;
+  pointer-events: none;
+}
+
+.edges__vine {
+  top: clamp(148px, 20vh, 214px);
+  left: clamp(2px, 1.4vw, 22px);
+  width: clamp(54px, 4.8vw, 84px);
+  height: auto;
+  opacity: .88;
+  translate: calc(var(--parallax-x, 0) * 7px) calc(var(--parallax-y, 0) * 4px);
+}
+
+.edges__vine--right {
+  left: auto;
+  right: clamp(2px, 1.4vw, 22px);
+  transform: scaleX(-1);
+}
+
+.edges__vine-bough {
+  transform-box: fill-box;
+  transform-origin: 50% 3%;
+  animation: edgeVineSway 10.5s ease-in-out infinite alternate;
+}
+
+.edges__stem--soft {
+  opacity: .3;
+}
+
+.edges__thread {
+  stroke: rgba(178, 145, 90, .46);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.edges__motif {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: edgeMotif 4.4s ease-in-out var(--edge-delay, 0s) infinite alternate;
+}
+
+.edges__motif--gold {
+  color: var(--gold);
+}
+
+.edges__motif--pine {
+  color: var(--pine);
+}
+
+.edges__motif path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.edges__motif--spark path {
+  fill: currentColor;
+  stroke: none;
+}
+
+.edges__motif--star path {
+  fill: rgba(217, 183, 125, .28);
+}
+
+.edges__swag {
+  left: 50%;
+  bottom: -4px;
+  width: clamp(540px, 56vw, 940px);
+  height: auto;
+  transform: translateX(-50%);
+  translate: calc(var(--parallax-x, 0) * 5px) calc(var(--parallax-y, 0) * 3px);
+  opacity: .78;
+}
+
+.edges__swag-bough {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: edgeSwagSway 12s ease-in-out infinite alternate;
+}
+
 /* ---- 缓慢飘落的金尘 ---- */
 .edges__dust {
   position: absolute;
@@ -143,6 +231,7 @@
   width: clamp(240px, 26vw, 380px);
   height: auto;
   opacity: .85;
+  translate: calc(var(--parallax-x, 0) * -4px) calc(var(--parallax-y, 0) * 3px);
 }
 
 .edges__drift--right {
@@ -189,9 +278,31 @@
   100% { opacity: 0; transform: translate3d(var(--dust-drift, 0px), 46px, 0) scale(1.05); }
 }
 
+@keyframes edgeVineSway {
+  0% { transform: rotate(-1.1deg); }
+  100% { transform: rotate(1.2deg); }
+}
+
+@keyframes edgeSwagSway {
+  0% { transform: rotate(-.35deg) translateY(1px); }
+  100% { transform: rotate(.35deg) translateY(-1px); }
+}
+
+@keyframes edgeMotif {
+  0% { opacity: .35; transform: scale(.86) rotate(-6deg); }
+  100% { opacity: .95; transform: scale(1.06) rotate(6deg); }
+}
+
 /* 与 config.ts 的 WIDE_BP 保持一致 */
 @media (min-width: 1024px) {
   .edges {
+    display: block;
+  }
+}
+
+@media (min-width: 1200px) {
+  .edges__vine,
+  .edges__swag {
     display: block;
   }
 }
@@ -202,6 +313,12 @@
   }
   .edges__drift {
     display: block;
+  }
+}
+
+@media (min-width: 1700px) {
+  .edges__vine {
+    display: none;
   }
 }
 
@@ -217,6 +334,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .edges__bough,
+  .edges__vine-bough,
+  .edges__swag-bough,
+  .edges__motif,
   .edges__bulb,
   .edges__hanger,
   .edges__spark,
@@ -225,6 +345,9 @@
   }
   .edges__dust {
     display: none;
+  }
+  .edges__motif {
+    opacity: .7;
   }
   .edges__bulb {
     opacity: .9;

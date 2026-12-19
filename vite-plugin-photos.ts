@@ -9,6 +9,7 @@ import type { PhotoMeta, PhotoSource } from './src/types';
 
 const PHOTO_DIR = 'public/photos';
 const MANIFEST_FILE = 'src/generated/photos.json';
+const OVERRIDES_FILE = path.join(PHOTO_DIR, '.photo-days.json');
 const EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif']);
 /** 与上传页共用同一个上限，避免两处各写一份 */
 const MAX_FILE_BYTES = CONFIG.photoMaxMB * 1024 * 1024;
@@ -195,13 +196,63 @@ async function mapLimit<T, R>(
   return output;
 }
 
+export type PhotoDayOverrides = Record<string, string>;
+
+/** 读取手动设置的归属日期（src → YYYY-MM-DD）；文件缺失或损坏时视为没有覆盖 */
+export async function readPhotoOverrides(root: string): Promise<PhotoDayOverrides> {
+  const raw = await fs.readFile(path.join(root, OVERRIDES_FILE), 'utf8').catch(() => '');
+  if (!raw) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  const overrides: PhotoDayOverrides = {};
+  for (const [src, value] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!src.startsWith('photos/') || typeof value !== 'string') continue;
+    const day = value.trim();
+    if (parseDayKey(day)) overrides[src] = day;
+  }
+  return overrides;
+}
+
+export async function writePhotoOverrides(
+  root: string,
+  overrides: Readonly<PhotoDayOverrides>
+): Promise<void> {
+  const target = path.join(root, OVERRIDES_FILE);
+  const entries = Object.entries(overrides).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  if (entries.length === 0) {
+    await fs.rm(target, { force: true });
+    return;
+  }
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  await fs.writeFile(target, `${JSON.stringify(Object.fromEntries(entries), null, 2)}\n`, 'utf8');
+}
+
+function parseOverrideDay(value: unknown): { ok: true; day: string | null } | { ok: false } {
+  if (value === undefined || value === null || value === '') return { ok: true, day: null };
+  if (typeof value !== 'string') return { ok: false };
+  const day = value.trim();
+  return parseDayKey(day) ? { ok: true, day } : { ok: false };
+}
+
 export async function syncManifest(root: string): Promise<string[]> {
   const files = await listPhotos(root);
-  const items = await mapLimit(files, 4, (src) =>
-    readPhotoMeta(root, src.slice('photos/'.length))
-  );
-
+  const overrides = await readPhotoOverrides(root);
   const alive = new Set(files);
+  const stale = Object.keys(overrides).filter((src) => !alive.has(src));
+  for (const src of stale) delete overrides[src];
+  if (stale.length) await writePhotoOverrides(root, overrides);
+
+  const items = await mapLimit(files, 4, async (src) => {
+    const meta = await readPhotoMeta(root, src.slice('photos/'.length));
+    const manual = overrides[src];
+    return manual ? { ...meta, takenAt: manual, source: 'manual' as const } : meta;
+  });
+
   for (const key of metaCache.keys()) {
     if (!alive.has(key)) metaCache.delete(key);
   }
@@ -226,6 +277,60 @@ export function uniqueName(safeName: string, existing: readonly string[]): strin
     index += 1;
   }
   return candidate;
+}
+
+export type PhotoDayUpdateResult =
+  | { ok: true; files: string[] }
+  | { ok: false; status: number; error: string };
+
+/** 手动把照片归到某一天；takenAt 为 null / 空串时清除手动日期，恢复自动识别 */
+export async function changePhotoDay(
+  root: string,
+  name: string,
+  takenAt: unknown
+): Promise<PhotoDayUpdateResult> {
+  const base = typeof name === 'string' ? path.basename(name) : '';
+  const target = `photos/${base}`;
+  const files = await listPhotos(root);
+  if (!base || !files.includes(target)) {
+    return { ok: false, status: 404, error: '照片不存在' };
+  }
+
+  const parsed = parseOverrideDay(takenAt);
+  if (!parsed.ok) return { ok: false, status: 400, error: '日期格式应为 YYYY-MM-DD' };
+
+  const overrides = await readPhotoOverrides(root);
+  if (parsed.day) overrides[target] = parsed.day;
+  else delete overrides[target];
+  await writePhotoOverrides(root, overrides);
+
+  const next = await syncManifest(root);
+  return { ok: true, files: next };
+}
+
+export type PhotoDeleteResult =
+  | { ok: true; deleted: string[]; files: string[] }
+  | { ok: false; status: number; error: string };
+
+/** 删除一张或多张照片（忽略不存在的条目）；同步清单时自动清理对应的手动日期 */
+export async function deletePhotos(
+  root: string,
+  names: readonly unknown[]
+): Promise<PhotoDeleteResult> {
+  const dir = path.join(root, PHOTO_DIR);
+  const existing = new Set(await listPhotos(root));
+  const deleted: string[] = [];
+  for (const raw of names) {
+    const base = typeof raw === 'string' ? path.basename(raw) : '';
+    const target = `photos/${base}`;
+    if (!base || !existing.has(target)) continue;
+    await fs.unlink(path.join(dir, base));
+    existing.delete(target);
+    deleted.push(target);
+  }
+  if (!deleted.length) return { ok: false, status: 404, error: '照片不存在' };
+  const files = await syncManifest(root);
+  return { ok: true, deleted, files };
 }
 
 function readBody(req: IncomingMessage, limit: number): Promise<Buffer> {
@@ -260,11 +365,17 @@ async function handle(req: IncomingMessage, res: ServerResponse, root: string): 
 
   if (req.method === 'POST') {
     const raw = await readBody(req, MAX_BODY_BYTES);
-    let body: { name?: unknown; data?: unknown };
+    let body: { name?: unknown; data?: unknown; takenAt?: unknown };
     try {
-      body = JSON.parse(raw.toString('utf8')) as { name?: unknown; data?: unknown };
+      body = JSON.parse(raw.toString('utf8')) as { name?: unknown; data?: unknown; takenAt?: unknown };
     } catch {
       send(res, 400, { error: 'JSON 解析失败' });
+      return;
+    }
+
+    const dayInput = parseOverrideDay(body.takenAt);
+    if (!dayInput.ok) {
+      send(res, 400, { error: '日期格式应为 YYYY-MM-DD' });
       return;
     }
 
@@ -296,30 +407,91 @@ async function handle(req: IncomingMessage, res: ServerResponse, root: string): 
     await fs.writeFile(path.join(dir, fileName), buffer);
     const stat = await fs.stat(path.join(dir, fileName)).catch(() => null);
     rememberMeta(fileName, buffer.length, stat?.mtimeMs, await parseExif(buffer));
+    if (dayInput.day) {
+      const overrides = await readPhotoOverrides(root);
+      overrides[`photos/${fileName}`] = dayInput.day;
+      await writePhotoOverrides(root, overrides);
+    }
     const files = await syncManifest(root);
     send(res, 200, { name: fileName, files });
     return;
   }
 
-  if (req.method === 'DELETE') {
-    const raw = url.searchParams.get('name');
-    const base = raw ? path.basename(raw) : '';
-    const files = await listPhotos(root);
-    const target = `photos/${base}`;
-    if (!base || !files.includes(target)) {
-      send(res, 404, { error: '照片不存在' });
+  if (req.method === 'PATCH') {
+    const raw = await readBody(req, 4096);
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw.toString('utf8'));
+    } catch {
+      send(res, 400, { error: 'JSON 解析失败' });
       return;
     }
-    await fs.unlink(path.join(dir, base));
-    const next = await syncManifest(root);
-    send(res, 200, { files: next });
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      send(res, 400, { error: '请求内容格式错误' });
+      return;
+    }
+    const body = payload as { name?: unknown; takenAt?: unknown };
+    if (!('takenAt' in body)) {
+      send(res, 400, { error: '缺少 takenAt' });
+      return;
+    }
+    const result = await changePhotoDay(
+      root,
+      typeof body.name === 'string' ? body.name : '',
+      body.takenAt
+    );
+    if (!result.ok) {
+      send(res, result.status, { error: result.error });
+      return;
+    }
+    send(res, 200, {
+      name: typeof body.name === 'string' ? path.basename(body.name) : '',
+      files: result.files
+    });
+    return;
+  }
+
+  if (req.method === 'DELETE') {
+    const raw = url.searchParams.get('name');
+    if (raw !== null) {
+      const result = await deletePhotos(root, [raw]);
+      if (!result.ok) {
+        send(res, result.status, { error: result.error });
+        return;
+      }
+      send(res, 200, { files: result.files });
+      return;
+    }
+
+    let payload: unknown;
+    try {
+      payload = JSON.parse((await readBody(req, 64 * 1024)).toString('utf8'));
+    } catch {
+      send(res, 400, { error: 'JSON 解析失败' });
+      return;
+    }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      send(res, 400, { error: '请求内容格式错误' });
+      return;
+    }
+    const names = (payload as { names?: unknown }).names;
+    if (!Array.isArray(names) || names.length === 0 || names.some((item) => typeof item !== 'string')) {
+      send(res, 400, { error: '缺少要删除的照片' });
+      return;
+    }
+    const result = await deletePhotos(root, names);
+    if (!result.ok) {
+      send(res, result.status, { error: result.error });
+      return;
+    }
+    send(res, 200, { deleted: result.deleted, files: result.files });
     return;
   }
 
   send(res, 405, { error: '不支持的请求方法' });
 }
 
-/** 扫描 public/photos 生成 src/generated/photos.json，并在开发服务器提供上传/删除接口 */
+/** 扫描 public/photos 生成 src/generated/photos.json，并在开发服务器提供上传 / 改日期 / 删除接口 */
 export default function photosPlugin(): Plugin {
   let root = process.cwd();
 

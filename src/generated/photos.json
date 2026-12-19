@@ -1,49 +1,25 @@
 {
   "files": [
     "photos/195e12cb94ec9833da35f408a09a929f.jpg",
-    "photos/20260305-sample-spring-a.png",
-    "photos/20260305-sample-spring-b.png",
-    "photos/20260315-sample-spring-a.png",
-    "photos/20260315-sample-spring-b.png",
-    "photos/20260315-sample-spring-c.png",
-    "photos/20260322-sample-spring-a.png",
-    "photos/20260322-sample-spring-b.png",
-    "photos/20260322-sample-spring-c.png",
-    "photos/20260418-sample-spring-a.png",
-    "photos/20260612-sample-summer-a.png",
-    "photos/20260612-sample-summer-b.png",
-    "photos/20260612-sample-summer-c.png",
-    "photos/20260704-sample-summer-a.png",
-    "photos/20260715-sample-summer-a.png",
-    "photos/20260715-sample-summer-b.png",
-    "photos/20260715-sample-summer-c.png",
-    "photos/20260819-sample-summer-a.png",
-    "photos/20260819-sample-summer-b.png",
-    "photos/20260909-sample-autumn-a.png",
-    "photos/20260909-sample-autumn-b.png",
-    "photos/20261002-sample-autumn-a.png",
-    "photos/20261002-sample-autumn-b.png",
-    "photos/20261002-sample-autumn-c.png",
-    "photos/20261015-sample-autumn-a.png",
-    "photos/20261015-sample-autumn-b.png",
-    "photos/20261015-sample-autumn-c.png",
-    "photos/20261031-sample-autumn-a.png",
-    "photos/20261031-sample-autumn-b.png",
-    "photos/20261204-sample-winter-a.png",
-    "photos/20261220-sample-winter-a.png",
-    "photos/20261220-sample-winter-b.png",
-    "photos/20261220-sample-winter-c.png",
-    "photos/20261224-sample-winter-a.png",
-    "photos/20261224-sample-winter-b.png",
-    "photos/20261225-sample-winter-a.png",
-    "photos/20261225-sample-winter-b.png",
-    "photos/20261225-sample-winter-c.png",
-    "photos/20261231-sample-winter-a.png",
-    "photos/20270101-sample-winter-a.png",
-    "photos/20270101-sample-winter-b.png",
-    "photos/20270214-sample-winter-a.png",
     "photos/3f94acc0f2cff789faafdfcd35f6878e.jpg",
+    "photos/7ffe07b05f155ef5aeddb80203a29af8.jpg",
+    "photos/_20261219201514_5_4.jpg",
+    "photos/_20261219201515_6_4.jpg",
+    "photos/_20261219201516_7_4.jpg",
+    "photos/_20261219201518_8_4.jpg",
+    "photos/_20261219201520_9_4.jpg",
+    "photos/_20261219201523_10_4.jpg",
+    "photos/_20261219201526_11_4.png",
+    "photos/_20261219201527_12_4.jpg",
+    "photos/_20261219201528_13_4.jpg",
+    "photos/_20261219201540_15_4.jpg",
+    "photos/_20261219201545_16_4.jpg",
+    "photos/_20261219201546_17_4.jpg",
+    "photos/_20261219201548_18_4.jpg",
+    "photos/ac5237449ec0cc3c44b2f3678200585c.jpg",
     "photos/ca4ae9c78e5d39c5a7968af2cb6c9104.jpg",
+    "photos/d992498384e4f9cca99a30fcabcf7075.jpg",
+    "photos/d9fcf804fba241f4a7a64c09f1a5583d.png",
     "photos/e55d7c24f5195075637c7791d30ca3cc.jpg"
   ],
   "items": [
@@ -53,217 +29,97 @@
       "source": "mtime"
     },
     {
-      "src": "photos/20260305-sample-spring-a.png",
-      "takenAt": "2026-03-05",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260305-sample-spring-b.png",
-      "takenAt": "2026-03-05",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260315-sample-spring-a.png",
-      "takenAt": "2026-03-15",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260315-sample-spring-b.png",
-      "takenAt": "2026-03-15",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260315-sample-spring-c.png",
-      "takenAt": "2026-03-15",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260322-sample-spring-a.png",
-      "takenAt": "2026-03-22",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260322-sample-spring-b.png",
-      "takenAt": "2026-03-22",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260322-sample-spring-c.png",
-      "takenAt": "2026-03-22",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260418-sample-spring-a.png",
-      "takenAt": "2026-04-18",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260612-sample-summer-a.png",
-      "takenAt": "2026-06-12",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260612-sample-summer-b.png",
-      "takenAt": "2026-06-12",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260612-sample-summer-c.png",
-      "takenAt": "2026-06-12",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260704-sample-summer-a.png",
-      "takenAt": "2026-07-04",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260715-sample-summer-a.png",
-      "takenAt": "2026-07-15",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260715-sample-summer-b.png",
-      "takenAt": "2026-07-15",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260715-sample-summer-c.png",
-      "takenAt": "2026-07-15",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260819-sample-summer-a.png",
-      "takenAt": "2026-08-19",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260819-sample-summer-b.png",
-      "takenAt": "2026-08-19",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260909-sample-autumn-a.png",
-      "takenAt": "2026-09-09",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20260909-sample-autumn-b.png",
-      "takenAt": "2026-09-09",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261002-sample-autumn-a.png",
-      "takenAt": "2026-10-02",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261002-sample-autumn-b.png",
-      "takenAt": "2026-10-02",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261002-sample-autumn-c.png",
-      "takenAt": "2026-10-02",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261015-sample-autumn-a.png",
-      "takenAt": "2026-10-15",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261015-sample-autumn-b.png",
-      "takenAt": "2026-10-15",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261015-sample-autumn-c.png",
-      "takenAt": "2026-10-15",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261031-sample-autumn-a.png",
-      "takenAt": "2026-10-31",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261031-sample-autumn-b.png",
-      "takenAt": "2026-10-31",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261204-sample-winter-a.png",
-      "takenAt": "2026-12-04",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261220-sample-winter-a.png",
-      "takenAt": "2026-12-20",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261220-sample-winter-b.png",
-      "takenAt": "2026-12-20",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261220-sample-winter-c.png",
-      "takenAt": "2026-12-20",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261224-sample-winter-a.png",
-      "takenAt": "2026-12-24",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261224-sample-winter-b.png",
-      "takenAt": "2026-12-24",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261225-sample-winter-a.png",
-      "takenAt": "2026-12-25",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261225-sample-winter-b.png",
-      "takenAt": "2026-12-25",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261225-sample-winter-c.png",
-      "takenAt": "2026-12-25",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20261231-sample-winter-a.png",
-      "takenAt": "2026-12-31",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20270101-sample-winter-a.png",
-      "takenAt": "2027-01-01",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20270101-sample-winter-b.png",
-      "takenAt": "2027-01-01",
-      "source": "filename"
-    },
-    {
-      "src": "photos/20270214-sample-winter-a.png",
-      "takenAt": "2027-02-14",
-      "source": "filename"
-    },
-    {
       "src": "photos/3f94acc0f2cff789faafdfcd35f6878e.jpg",
       "takenAt": "2026-12-19",
       "source": "mtime"
     },
     {
+      "src": "photos/7ffe07b05f155ef5aeddb80203a29af8.jpg",
+      "takenAt": "2026-12-19",
+      "source": "mtime"
+    },
+    {
+      "src": "photos/_20261219201514_5_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201515_6_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201516_7_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201518_8_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201520_9_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201523_10_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201526_11_4.png",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201527_12_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201528_13_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201540_15_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201545_16_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201546_17_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/_20261219201548_18_4.jpg",
+      "takenAt": "2026-12-19",
+      "source": "filename"
+    },
+    {
+      "src": "photos/ac5237449ec0cc3c44b2f3678200585c.jpg",
+      "takenAt": "2026-12-19",
+      "source": "mtime"
+    },
+    {
       "src": "photos/ca4ae9c78e5d39c5a7968af2cb6c9104.jpg",
+      "takenAt": "2026-12-19",
+      "source": "mtime"
+    },
+    {
+      "src": "photos/d992498384e4f9cca99a30fcabcf7075.jpg",
+      "takenAt": "2026-12-19",
+      "source": "mtime"
+    },
+    {
+      "src": "photos/d9fcf804fba241f4a7a64c09f1a5583d.png",
       "takenAt": "2026-12-19",
       "source": "mtime"
     },

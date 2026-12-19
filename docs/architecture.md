@@ -141,12 +141,14 @@ DayPlan ──► CardPage / usePhotoLayouts / SeasonScene / Photos / Canvas
 | `components/WinterStoryPage.tsx` | 冬季 8 幕故事：自动推进、进度条、上一幕 / 下一幕、圆点、桌面三栏、键盘、滑动、重播、终章切换与焦点归还 |
 | `components/FinaleTree.tsx` | 终章：满屏树景上的题款、九枚 / 五枚回忆吊坠、相册回忆入口、单张大图查看层、键盘与焦点归还 |
 | `components/FinaleCanvas.tsx` | 终章画布生命周期：离屏静态树只建一次，动画循环、暂停、减少动效、精细指针视差与无 Canvas 兜底 |
-| `components/FestiveEdges.tsx` | 冬季故事页桌面角饰（≥1024px）：松枝、暖灯、彩球、金尘与雪堆，纯装饰且不接收指针事件 |
+| `components/FestiveEdges.tsx` | 冬季故事页桌面角饰（≥1024px）：松枝、暖灯、彩球、金尘、雪堆，另有两侧垂藤（1200–1699px）与底部松枝灯串（≥1200px），纯装饰且不接收指针事件 |
 | `components/WingDecor.tsx` | 四季桌面两翼线稿：外层定位、内层承载 CSS 动效 |
 | `lib/treeFinale.ts` | 终章选图纯逻辑：整本相册去重、按日期组轮转、当天优先与稳定洗牌 |
 | `lib/finaleScene.ts` | 终章场景计划：视口适配、顶星、吊坠安全落位 / 抽样、祝愿纸签、动态挂饰的挂点 / 幅度 / 周期与种子确定性 |
 | `lib/finaleRenderer.ts` | 终章 Canvas 2D 画笔：米白纸面上的灰绿淡彩松枝与细针叶、雪坡、前景枝影、静态离屏层，以及摆荡的星 / 彩球 / 铃 / 水滴 / 雪花挂饰和暖灯 / 顶星 / 线描雪片 / 星屑 / 光斑动态 |
 | `lib/wingDecor.ts` | 四季两翼装饰位、形态路径与种子动效 / 错峰延迟 |
+| `lib/festiveDecor.ts` | 冬季桌面边缘纯几何：两侧垂藤松枝与底部松枝灯串（松针、暖灯、挂饰与垂线） |
+| `hooks/usePointerParallax.ts` | 桌面细指针视差：归一化指针位置写入根元素 `--parallax-x / -y`，触屏与减少动效不启用 |
 | `components/TimelinePage.tsx` | `#/timeline` 时光轴：季节筛选、滚动显现与灯箱状态管理 |
 | `components/PhotoLightbox.tsx` | 灯箱：键盘 / 滑动翻页、焦点循环、滚动锁定与关闭后焦点还原 |
 | `components/YearPage.tsx` | `#/year[/YYYY]` 年度概览：统计卡、季节分布条、十二月热度卡与年份导航 |
@@ -168,7 +170,7 @@ DayPlan ──► CardPage / usePhotoLayouts / SeasonScene / Photos / Canvas
 | `components/Photos.tsx` / `PhotoFrame.tsx` | 单页照片层；相框形状 / 描边 / 胶带 / 色调 / 入场与换图淡入 |
 | `components/*` 其余 | `BackgroundCanvas` / `Masthead` / `Wish` / `Footer` / `DrawPath` / `ReplayButton` |
 | `components/UploadPage.tsx` | `#/upload` 照片管理，按拍摄日期分组 |
-| `vite-plugin-photos.ts` | 扫描清单 + EXIF 解析 + 开发模式上传/删除接口 |
+| `vite-plugin-photos.ts` | 扫描清单 + EXIF 解析 + 开发模式上传 / 改日期 / 删除接口 |
 
 ## 5. 照片管线
 
@@ -182,9 +184,11 @@ vite-plugin-photos.ts
         ├─ exifr 读取 DateTimeOriginal / CreateDate / ModifyDate
         ├─ 兜底：文件名日期 → 文件 mtime → null
         ├─ 生成 src/generated/photos.json { files, items }
+        ├─ 手动日期覆盖存于 public/photos/.photo-days.json
         └─ 开发模式挂载 /api/photos
-              POST   { name, data(base64) } → 清洗文件名 → 写盘 → 即时解析 EXIF
-              DELETE ?name=...              → 校验清单内文件 → 删除
+              POST   { name, data(base64), takenAt? } → 清洗文件名 → 写盘 → 即时解析 EXIF
+              PATCH  { name, takenAt | null }         → 写入 / 清除手动日期 → 重写清单
+              DELETE ?name=... | { names: [...] } → 校验清单内文件 → 单张 / 批量删除（并清理手动日期）
         │
         ▼
 src/lib/photos.ts  STATIC_PHOTOS / PHOTO_META / PHOTO_BY_DAY
@@ -293,7 +297,7 @@ data-reveal / data-caption / data-shadow
 
 `buildDeco()` 每次重建都会重置随机流（`rng = mulberry32(...)`），因此窗口缩放后同一天的粒子排列不会继续「往下抽」。
 
-冬季落雪由 `createSnowParticles()` 生成三层景深：远层（`layer 0`，`theme.dust` 小圆点）、中层（`layer 1`，六出主臂 + 单对分叉）、近层（`layer 2`，六出主臂 + 两对分叉 + 中心点，半径更大、速度更快、透明度略低）。每层数量为 `clamp(round(W / span), min, max) × density`，横向速度受 `wind × 景深风系数` 偏移，色号在 `particle`（旧金茶 `#b39a72`）与 `particleAlt`（松绿灰 `#98aa99`）之间交替，与终章纸面雪片同源；冬季 `dust` 与 `accent` 同步收进暖茶灰与雾松绿色系。横向摆动、微尘、萤火与光斑都按 `dt` 累加位移（`petal` / `leaf` 沿用等价原 60Hz 表现的 `sway 8.4 px/s`），高刷新率屏幕不再加速。
+冬季落雪由 `createSnowParticles()` 生成三层景深：远层（`layer 0`，`theme.dust` 小圆点）、中层（`layer 1`，六出主臂 + 单对分叉）、近层（`layer 2`，六出主臂 + 两对分叉 + 中心点，半径更大、速度更快、透明度略低）。每层数量为 `clamp(round(W / span), min, max) × density`，横向速度受 `wind × 景深风系数` 偏移，色号在 `particle`（旧金茶 `#b39a72`）与 `particleAlt`（松绿灰 `#98aa99`）之间交替，与终章纸面雪片同源；冬季 `dust` 与 `accent` 同步收进暖茶灰与雾松绿色系。横向摆动、微尘、萤火与光斑都按 `dt` 累加位移（`petal` / `leaf` 沿用等价原 60Hz 表现的 `sway 8.4 px/s`），高刷新率屏幕不再加速。近层雪花在晶面相位峰值偶尔闪一枚四角雪光（`drawSparkle`，取 `theme.star`）。冬季点缀候选为 `flurry / aurora / meteors / bokeh / none`：`flurry` 由 `createFlurryFlakes()` 生成一阵同向斜扫的快雪（约四成半小六出线描、其余远层圆点），在 `flurryPeriod(W)` 秒的循环里按 `FLURRY_LEAD + delay` 起阵、按 `life` 横掠视口，入场 / 离场用 0.25s / 0.35s 平滑包络，位置由封闭公式按 `elapsed` 求值，重播或缩放后自然重新起阵。
 
 ## 8. 冬季圣诞故事（多幕 + 场景照片槽位）
 
@@ -348,7 +352,8 @@ data-reveal / data-caption / data-shadow
 ### 桌面周边装饰分层
 
 - **四季两翼**（`WingDecor` + `wings.css`）：`buildWingMotifs` 为每个装饰位派生 `motion`（`sway / float / twinkle / drift`）与负延迟；组件把定位 `transform` 留到外层 `<g>`，动效放到内层 `.wing-motif__inner`，避免 CSS transform 覆盖 SVG 定位。`hover` 不参与；只做小幅度旋转 / 位移与透明度变化。`<1024px` 由 `.wings { display: none }` 整体隐藏，故事页两翼仍只在 ≥1700px 出现。
-- **冬季故事角饰**（`FestiveEdges` + `festive.css`）：≥1024px 显示，两个角各复用同一套 `360 × 230` 松枝线稿（右侧 `scaleX(-1)` 镜像）；枝干沿三条三次贝塞尔曲线按种子生成松针、暖灯与星芒，三组垂挂彩球带轻微摆动。底部雪堆 ≥1280px 才出现，避免压到页脚；超宽屏 ≥1700px 与两翼叠加时角饰透明度降到 `.58`、雪堆 `.55`。尘埃与雪粒位于 `z-index: 1`，低于主景 / 文案 / 页脚，不接收指针事件。
+- **冬季故事角饰**（`FestiveEdges` + `festive.css`）：≥1024px 显示，两个角各复用同一套 `360 × 230` 松枝线稿（右侧 `scaleX(-1)` 镜像）；枝干沿三条三次贝塞尔曲线按种子生成松针、暖灯与星芒，三组垂挂彩球带轻微摆动。底部雪堆 ≥1280px 才出现，避免压到页脚；1200–1699px 在两侧外缘各挂一条 `100 × 640` 垂藤松枝（`lib/festiveDecor.ts` 的 `buildVine(seed)`，波浪主枝 + 松针 + 暖灯 + 星 / 雪花 / 星芒挂饰），≥1700px 隐藏并由两翼线稿接管；≥1200px 在页脚文字行下方居中铺一条 `900 × 56` 扁平松枝横带（`buildSwag(seed)`，两股下垂弧枝、松针、暖灯与三枚垂线挂饰，`bottom: -4px` 落在页脚链接下方不压字）。超宽屏 ≥1700px 与两翼叠加时角饰透明度降到 `.58`、雪堆 `.55`。尘埃与雪粒位于 `z-index: 1`，低于主景 / 文案 / 页脚，不接收指针事件。
+- **中央舞台背景与视差**（`WinterStoryPage` + `story.css` + `usePointerParallax`）：桌面端中景高度统一为 `--scene-h`（`story__center` 按 44vh/50vh 与末幕祝词、农历节日分档覆盖，`svg.scene` 与舞台共用）。`.story__backdrop` 挂在 `.story__center` 上、不随切幕重挂载：`::before` 是 20px 细点阵（径向遮罩淡出，参考 GitHub 首页中央聚光底纹），`::after` 是 190% 宽度的米白暖光呼吸动画 `storySpot`（9s），`.story__orbit` 是 `560 × 560` 星环雪轨——旧金虚线外环 + 极淡内环 + 12 个旧金 / 松绿节点（小雪花、五角星、星芒与圆点），`storyOrbit` 140s 匀速公转、节点各自 `orbitTwinkle` 闪烁，减少动效时全部静止。`usePointerParallax(!prefersReduced)` 在 `(pointer: fine)` 时用 rAF 节流把指针位置写入根元素 `--parallax-x / -y`（-1..1），CSS 以 `translate` 独立属性给角饰（±8px）、垂藤（±7px）、雪堆（∓4px）、底枝（±5px）和舞台背景（∓10px / ∓7px）做分层微移；触屏、减少动效或离开窗口时归零。`story.css` 减少动效分支同时关闭 `storySpot / storyOrbit / orbitTwinkle`。
 - **层叠关系**：背景 Canvas `z-index: 0` → 两翼与角饰 `z-index: 1` → 主景 `2` → 页眉 / 文案 / 页脚 `3` → 重播 `7` → 换页交接层 `.page-motion` `8`；终章是独立的 `z-index: 6` 全屏层，其内部查看层为 `30`。交接层只动 `transform / opacity` 与纯色纸灯的 `clip-path`，没有持续循环。
 
 ## 9. 时光轴与四季图鉴
@@ -461,7 +466,7 @@ data-reveal / data-caption / data-shadow
 
 ### 调整照片归属规则
 
-- 解析与兜底优先级在 `vite-plugin-photos.ts` 的 `pickTakenAt`。
+- 解析与兜底优先级在 `vite-plugin-photos.ts` 的 `pickTakenAt`；手动日期（`source: "manual"`）由 `syncManifest` 用 `public/photos/.photo-days.json` 覆盖。
 - 「当天优先 / 全池回退」在 `src/lib/photoDates.ts` 的 `pickPhotoPool`。
 - 新增来源类型时同步 `PhotoSource`、`SOURCE_LABEL` 与 `photos.json` 的 `items`。
 - 落盘文件名在 `vite-plugin-photos.ts` 的 `uniqueName`：只追加 `-1/-2` 序号，**不加时间戳前缀**，否则文件名里的日期会被覆盖。

@@ -23,6 +23,7 @@ const SOURCE_LABEL: Record<PhotoSource, string> = {
   exif: '按拍摄时间归档',
   filename: '按文件名日期归档',
   mtime: '按文件时间归档',
+  manual: '手动设置日期',
   none: '还没找到拍摄日期'
 };
 
@@ -74,6 +75,10 @@ export function UploadPage({ active }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [isDragOver, setDragOver] = useState(false);
+  /** 新上传照片统一归到的那一天；留空则保持按拍摄日期自动归档 */
+  const [uploadDay, setUploadDay] = useState('');
+  /** 相册列表里勾选待批量删除的照片 */
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const inputRef = useRef<HTMLInputElement | null>(null);
   const pendingRef = useRef<PendingFile[]>([]);
   /** 离开页面时中断进行中的上传 / 删除请求，避免卸载后再 setState */
@@ -160,7 +165,11 @@ export function UploadPage({ active }: Props) {
         const response = await fetch('/api/photos', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: pending[i].file.name, data }),
+          body: JSON.stringify({
+            name: pending[i].file.name,
+            data,
+            ...(uploadDay ? { takenAt: uploadDay } : {})
+          }),
           signal: controller.signal
         });
         if (!response.ok) throw new Error(await readApiError(response, '添加失败'));
@@ -180,7 +189,7 @@ export function UploadPage({ active }: Props) {
       done += 1;
     }
 
-    putFlash(`已添加 ${total} 张照片`);
+    putFlash(uploadDay ? `已添加 ${total} 张照片，归到 ${uploadDay}` : `已添加 ${total} 张照片`);
     location.reload();
   };
 
@@ -208,6 +217,78 @@ export function UploadPage({ active }: Props) {
     }
   };
 
+  const changePhotoDay = async (src: string, value: string) => {
+    if (!isDev) return;
+    const name = baseName(src);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy(true);
+    setMessage('');
+    try {
+      const response = await fetch('/api/photos', {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name, takenAt: value || null }),
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(await readApiError(response, '设置日期失败'));
+      putFlash(value ? `已将 ${name} 归到 ${value}` : `已恢复 ${name} 的自动日期`);
+      location.reload();
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const reason = error instanceof Error ? error.message : '设置日期失败';
+      setMessage(`没有设置成功：${reason}`);
+      setBusy(false);
+    }
+  };
+
+  const toggleSelected = (src: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(src)) next.delete(src);
+      else next.add(src);
+      return next;
+    });
+  };
+
+  const allSelected = STATIC_PHOTOS.length > 0 && STATIC_PHOTOS.every((src) => selected.has(src));
+
+  const toggleSelectAll = () => {
+    setSelected(allSelected ? new Set() : new Set(STATIC_PHOTOS));
+  };
+
+  const removeSelected = async () => {
+    if (!isDev || busy || selected.size === 0) return;
+    const names = [...selected].map(baseName);
+    if (
+      !window.confirm(
+        `不再保留这 ${names.length} 张照片吗？它们会从相册里移除，删除后无法恢复。`
+      )
+    ) {
+      return;
+    }
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy(true);
+    setMessage('');
+    try {
+      const response = await fetch('/api/photos', {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ names }),
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(await readApiError(response, '移除失败'));
+      putFlash(`已移除 ${names.length} 张照片`);
+      location.reload();
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const reason = error instanceof Error ? error.message : '移除失败';
+      setMessage(`没有移除成功：${reason}`);
+      setBusy(false);
+    }
+  };
+
   const groups = useMemo(() => {
     // 分组逻辑与 lib/photoDates 共用，这里只额外挑出「没有拍摄日期」的那批
     const byDay = [...groupPhotosByDay([...PHOTO_META.values()]).entries()];
@@ -222,18 +303,49 @@ export function UploadPage({ active }: Props) {
       ? `归档依据：${SOURCE_LABEL[meta.source]}（${meta.takenAt ?? '未知'}）`
       : undefined;
     return (
-      <figure key={src} className="upload__item">
+      <figure key={src} className={selected.has(src) ? 'upload__item is-selected' : 'upload__item'}>
+        {isDev && (
+          <label className="upload__select">
+            <input
+              type="checkbox"
+              checked={selected.has(src)}
+              disabled={busy}
+              onChange={() => toggleSelected(src)}
+              aria-label={`选择 ${baseName(src)}`}
+            />
+          </label>
+        )}
         <img src={src} alt="" loading="lazy" />
         <figcaption title={sourceNote}>{baseName(src)}</figcaption>
         {isDev && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => removePhoto(src)}
-            aria-label={`不再保留 ${baseName(src)}`}
-          >
-            移除
-          </button>
+          <div className="upload__item-actions">
+            <input
+              type="date"
+              className="upload__date"
+              value={meta?.takenAt ?? ''}
+              disabled={busy}
+              aria-label={`设置 ${baseName(src)} 归属的日期`}
+              onChange={(event) => changePhotoDay(src, event.target.value)}
+            />
+            {meta?.source === 'manual' && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => changePhotoDay(src, '')}
+                aria-label={`恢复 ${baseName(src)} 的自动日期`}
+              >
+                恢复自动
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => removePhoto(src)}
+              aria-label={`不再保留 ${baseName(src)}`}
+            >
+              移除
+            </button>
+          </div>
         )}
       </figure>
     );
@@ -253,6 +365,23 @@ export function UploadPage({ active }: Props) {
 
       {isDev ? (
         <section className="upload__panel">
+          <div className="upload__day">
+            <label htmlFor="upload-day">新照片归到哪一天</label>
+            <input
+              id="upload-day"
+              type="date"
+              value={uploadDay}
+              disabled={busy}
+              onChange={(event) => setUploadDay(event.target.value)}
+            />
+            {uploadDay ? (
+              <button type="button" disabled={busy} onClick={() => setUploadDay('')}>
+                改为自动
+              </button>
+            ) : (
+              <small>留空则按拍摄日期自动归档</small>
+            )}
+          </div>
           <div
             className={isDragOver ? 'upload__drop is-over' : 'upload__drop'}
             role="button"
@@ -335,6 +464,35 @@ export function UploadPage({ active }: Props) {
 
       <section className="upload__list">
         <h2>相册里的照片</h2>
+        {isDev && STATIC_PHOTOS.length > 0 && (
+          <p className="upload__hint">
+            修改日期即可把照片归到另一天；手动设置的日期会一直保留，直到点「恢复自动」。
+          </p>
+        )}
+        {isDev && STATIC_PHOTOS.length > 0 && (
+          <div className="upload__bulk">
+            <label className="upload__select-all">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                disabled={busy}
+                onChange={toggleSelectAll}
+              />
+              <span>{allSelected ? '取消全选' : '全选'}</span>
+            </label>
+            <span className="upload__bulk-count" role="status">
+              已选 {selected.size} 张
+            </span>
+            <button
+              type="button"
+              className="upload__bulk-delete"
+              disabled={busy || selected.size === 0}
+              onClick={removeSelected}
+            >
+              删除所选{selected.size > 0 ? `（${selected.size}）` : ''}
+            </button>
+          </div>
+        )}
         {STATIC_PHOTOS.length === 0 ? (
           <p className="upload__empty">
             {isDev
