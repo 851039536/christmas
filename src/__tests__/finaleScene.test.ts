@@ -12,6 +12,7 @@ import {
 
 const SEED = 20261225;
 const DESKTOP: readonly (readonly [number, number])[] = [
+  [1024, 600],
   [1024, 768],
   [1280, 720],
   [1440, 900],
@@ -20,11 +21,12 @@ const DESKTOP: readonly (readonly [number, number])[] = [
   [3440, 1440]
 ];
 const COMPACT: readonly (readonly [number, number])[] = [
+  [320, 480],
+  [360, 640],
   [390, 844],
   [430, 932],
   [768, 1024],
-  [844, 390],
-  [360, 640]
+  [844, 390]
 ];
 
 describe('pickOrnamentPhotoIndexes', () => {
@@ -52,25 +54,31 @@ describe('pickOrnamentPhotoIndexes', () => {
 });
 
 describe('fitFinaleFrame', () => {
-  it('宽屏由高度定大小：树冠够大，顶星不进标题区，树脚越过下缘形成全屏', () => {
+  it('宽屏由高度定大小：树体超过视口高度、顶星留在视口上方、树脚越出下缘', () => {
     for (const [width, height] of DESKTOP) {
       const frame = fitFinaleFrame(width, height, false);
       expect(frame.width).toBeCloseTo(frame.height * (FINALE_STAGE.width / FINALE_STAGE.height), 5);
-      expect(frame.height).toBeGreaterThanOrEqual(height * 0.93);
+      expect(frame.height).toBeGreaterThanOrEqual(height * 1.08);
       expect(frame.x).toBeGreaterThanOrEqual(0);
       expect(frame.x + frame.width).toBeLessThanOrEqual(width + 0.01);
       expect(frame.y + FINALE_STAGE.height * frame.scale).toBeGreaterThan(height);
-      expect(frame.y + FINALE_STAR.y * frame.scale - FINALE_STAR.radius * frame.scale).toBeGreaterThan(0);
+      const starTop = frame.y + (FINALE_STAR.y - FINALE_STAR.radius) * frame.scale;
+      expect(starTop).toBeGreaterThan(height * 0.03);
     }
   });
 
-  it('竖屏由宽度定大小，完整树位于标题与底栏之间；横屏矮窗仍由高度撑开', () => {
+  it('竖屏由宽度定大小，树宽最多外扩 6%，完整树留在底栏上方；横屏矮窗仍由高度撑开', () => {
     for (const [width, height] of COMPACT) {
       const frame = fitFinaleFrame(width, height, true);
-      expect(frame.width).toBeLessThanOrEqual(width * 0.95 + 0.01);
-      expect(frame.x).toBeGreaterThanOrEqual(0);
-      expect(frame.y).toBeGreaterThan(height * 0.06);
-      expect(frame.y + FINALE_STAGE.height * frame.scale).toBeLessThanOrEqual(height * 1.04);
+      const widthFit = (width * 1.06) / FINALE_STAGE.width;
+      const heightFit = (height * (1.035 - 0.085)) / FINALE_STAGE.height;
+      expect(frame.scale).toBeCloseTo(Math.min(widthFit, heightFit), 5);
+      expect(frame.width).toBeLessThanOrEqual(width * 1.06 + 0.01);
+      expect(frame.x).toBeGreaterThanOrEqual(-width * 0.031);
+      expect(frame.x + frame.width).toBeLessThanOrEqual(width * 1.031);
+      expect(frame.y + FINALE_STAGE.height * frame.scale).toBeLessThanOrEqual(height * 1.04 + 0.5);
+      const starTop = frame.y + (FINALE_STAR.y - FINALE_STAR.radius) * frame.scale;
+      expect(starTop).toBeGreaterThan(height * 0.06);
     }
   });
 
@@ -127,14 +135,20 @@ describe('planFinaleScene', () => {
     expect(wide.some((anchor) => anchor.width !== anchor.height)).toBe(true);
   });
 
-  it('挂饰比旧的大拍立得克制：1440 宽时相框短边约 50 多像素，1920 宽也不超过 65', () => {
+  it('相框短边比旧尺寸放大约四分之一：1440 下短边 55–78px，1920 下长边不超过 92px', () => {
     for (const anchor of planFinaleScene(SEED, 1440, 900, 30).photoAnchors) {
-      expect(Math.min(anchor.width, anchor.height)).toBeGreaterThanOrEqual(40);
-      expect(Math.max(anchor.width, anchor.height)).toBeLessThan(65);
+      expect(Math.min(anchor.width, anchor.height)).toBeGreaterThanOrEqual(55);
+      expect(Math.max(anchor.width, anchor.height)).toBeLessThanOrEqual(78);
     }
     for (const anchor of planFinaleScene(SEED, 1920, 1080, 30).photoAnchors) {
-      expect(Math.max(anchor.width, anchor.height)).toBeLessThanOrEqual(74);
+      expect(Math.min(anchor.width, anchor.height)).toBeGreaterThanOrEqual(64);
+      expect(Math.max(anchor.width, anchor.height)).toBeLessThanOrEqual(92);
     }
+    const compact = planFinaleScene(SEED, 390, 844, 30).photoAnchors.map((anchor) =>
+      Math.max(anchor.width, anchor.height)
+    );
+    expect(Math.max(...compact)).toBeGreaterThanOrEqual(59);
+    expect(Math.max(...compact)).toBeLessThanOrEqual(62);
   });
 
   it('同一棵树上相邻的吊坠不相交，所有照片下标不重复', () => {
@@ -149,33 +163,6 @@ describe('planFinaleScene', () => {
           const gapY = Math.abs(a.y - b.y) - (a.height + b.height) / 2;
           expect(Math.max(gapX, gapY)).toBeGreaterThan(0);
         }
-      }
-    }
-  });
-
-  it('桌面枝叶间另有六枚祝愿小纸签，不与照片或彼此相撞；紧凑版不挤占屏幕', () => {
-    const plan = planFinaleScene(SEED, 1440, 900, 30);
-    expect(plan.wishTags).toHaveLength(6);
-    expect(new Set(plan.wishTags.map((tag) => tag.text)).size).toBe(6);
-    expect(plan.wishTags.every((tag) => tag.width >= 27 && tag.width <= 34)).toBe(true);
-    expect(planFinaleScene(SEED, 390, 844, 30).wishTags).toEqual([]);
-
-    for (let i = 0; i < plan.wishTags.length; i++) {
-      const tag = plan.wishTags[i];
-      expect(tag.x - tag.width / 2).toBeGreaterThan(0);
-      expect(tag.x + tag.width / 2).toBeLessThan(1440);
-      expect(tag.y - tag.height / 2).toBeGreaterThan(0);
-      expect(tag.y + tag.height / 2).toBeLessThan(900);
-      for (const photo of plan.photoAnchors) {
-        const overlapX = Math.abs(tag.x - photo.x) < (tag.width + photo.width) / 2;
-        const overlapY = Math.abs(tag.y - photo.y) < (tag.height + photo.height) / 2;
-        expect(overlapX && overlapY).toBe(false);
-      }
-      for (let j = i + 1; j < plan.wishTags.length; j++) {
-        const other = plan.wishTags[j];
-        const overlapX = Math.abs(tag.x - other.x) < (tag.width + other.width) / 2;
-        const overlapY = Math.abs(tag.y - other.y) < (tag.height + other.height) / 2;
-        expect(overlapX && overlapY).toBe(false);
       }
     }
   });

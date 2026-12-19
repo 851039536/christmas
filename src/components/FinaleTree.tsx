@@ -19,7 +19,6 @@ interface Props {
 interface PhotoLabel {
   aria: string;
   alt: string;
-  caption: string;
 }
 
 function photoLabels(photos: readonly string[]): PhotoLabel[] {
@@ -27,12 +26,10 @@ function photoLabels(photos: readonly string[]): PhotoLabel[] {
     const raw = PHOTO_META.get(src)?.takenAt;
     const date = raw ? parseDayKey(raw.slice(0, 10)) : null;
     const dateText = date ? formatDay(dayInfo(date)) : null;
-    const caption = dateText ?? '相册里的一页';
     const alt = dateText ? `拍摄于 ${dateText} 的照片` : '相册里的照片';
     return {
       aria: `查看第 ${index + 1} 张照片${dateText ? ` · ${dateText}` : ''}`,
-      alt,
-      caption
+      alt
     };
   });
 }
@@ -199,10 +196,6 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
     return () => viewer.removeEventListener('keydown', onKeyDown);
   }, [viewerOpen]);
 
-  const subtitle =
-    count > 0
-      ? `${count} 张照片，${count} 盏灯。每一张，都是今年最想留住的光。`
-      : '树已经亮起来了。等相册里添了照片，枝头就会多一枚回忆。';
   const current = selected !== null ? labels[selected] : null;
   const currentSrc = selected !== null ? photos[selected] : null;
   const currentFailed = selected !== null && failedPhotos.has(selected);
@@ -221,17 +214,9 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
       <div className="finale__grain" aria-hidden="true" />
 
       <div className="finale__inner" inert={viewerOpen || undefined}>
-        <header className="finale__head">
-          <p className="finale__eyebrow">
-            <span>终章</span>
-            <i aria-hidden="true" />
-            THE FINALE
-          </p>
-          <h2 ref={titleRef} tabIndex={-1} className="finale__title">
-            满树星光
-          </h2>
-          <p className="finale__sub">{subtitle}</p>
-        </header>
+        <h2 ref={titleRef} tabIndex={-1} className="sr-only">
+          满树星光
+        </h2>
 
         {count > 0 && (
           <div className="finale__lockets" role="group" aria-label="树上的相册回忆">
@@ -253,14 +238,18 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
                     '--locket-delay': `${anchor.delay}s`
                   })}
                   onClick={(event) => openViewer(anchor.photoIndex, event.currentTarget)}
-                  aria-label={`${label.aria}，在圣诞树上细看`}
+                  aria-label={`${label.aria}${failed ? '，暂时无法显示' : '，在圣诞树上细看'}`}
                 >
                   <span className="finale__locket-thread" aria-hidden="true" />
                   <span className="finale__locket-frame">
                     {failed ? (
                       <span className="finale__locket-missing" aria-hidden="true">
-                        <i />
-                        回忆
+                        <svg viewBox="0 0 24 24">
+                          <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+                          <path d="M5 16.8l4.4-4.4 3.1 3.1 2-2 4.5 4.5" />
+                          <circle cx="15.2" cy="9.4" r="1.1" />
+                          <path d="M4.2 4.2l15.6 15.6" />
+                        </svg>
                       </span>
                     ) : (
                       <img
@@ -272,47 +261,16 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
                       />
                     )}
                   </span>
-                  <span className="finale__locket-date" aria-hidden="true">
-                    {label.caption}
-                  </span>
                 </button>
               );
             })}
           </div>
         )}
 
-        {plan.wishTags.length > 0 && (
-          <div
-            className="finale__wishTags"
-            role="img"
-            aria-label={`树上的祝愿：${plan.wishTags.map((tag) => tag.text).join('、')}`}
-          >
-            {plan.wishTags.map((tag) => (
-              <span
-                key={tag.text}
-                className={`finale__wishTag is-${tag.tone}`}
-                style={cssVars({
-                  '--tag-x': `${tag.x}px`,
-                  '--tag-y': `${tag.y}px`,
-                  '--tag-w': `${tag.width}px`,
-                  '--tag-h': `${tag.height}px`,
-                  '--tag-tilt': `${tag.tilt}deg`,
-                  '--tag-delay': `${tag.delay}s`
-                })}
-                aria-hidden="true"
-              >
-                <span className="finale__wishTag-thread" />
-                <span className="finale__wishTag-paper">{tag.text}</span>
-              </span>
-            ))}
-          </div>
-        )}
-
-        <button type="button" className="finale__back" onClick={onClose}>
+        <button type="button" className="finale__back" onClick={onClose} aria-label="回到故事">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M14.5 6.5L9 12l5.5 5.5" />
           </svg>
-          回到故事
         </button>
 
         <div className="finale__actions">
@@ -321,38 +279,30 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
               type="button"
               className="finale__action finale__action--album"
               onClick={(event) => openViewer(0, event.currentTarget)}
+              aria-label={`相册回忆，共 ${count} 张照片`}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="4" y="5.5" width="16" height="13" rx="2.5" />
                 <path d="M7.5 15l3.1-3.3 2.4 2.2 1.8-1.7 2.2 2.4" />
                 <circle cx="15.8" cy="9.3" r="1.05" />
               </svg>
-              相册回忆
-              <span className="finale__count">{String(count).padStart(2, '0')}</span>
             </button>
           ) : (
-            <a className="finale__action finale__action--album" href="#/upload">
-              去整理相册
+            <a className="finale__action finale__action--album" href="#/upload" aria-label="去整理相册">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="5.5" width="16" height="13" rx="2.5" />
+                <path d="M7.5 15l3.1-3.3 2.4 2.2 1.8-1.7 2.2 2.4" />
+                <circle cx="15.8" cy="9.3" r="1.05" />
+              </svg>
             </a>
           )}
-          <span className="finale__action-rule" aria-hidden="true" />
-          <button type="button" className="finale__action" onClick={onReplayAll}>
+          <button type="button" className="finale__action" onClick={onReplayAll} aria-label="再看一遍">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M19 8.5A8 8 0 1 0 20 14" />
               <path d="M19 4.5v4h-4" />
             </svg>
-            再看一遍
           </button>
         </div>
-
-        <div className="finale__blessing">
-          <span className="finale__blessing-en">MERRY CHRISTMAS</span>
-          <p className="finale__blessing-cn">愿有一束光，刚好落在你身上。</p>
-        </div>
-
-        <p className="finale__hint">
-          {count > 0 ? '点树上的回忆细看 · Esc 回到故事' : 'Esc 回到故事'}
-        </p>
 
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           终章 · 满树星光，共 {count} 张照片，树上挂着 {plan.photoAnchors.length} 枚回忆
@@ -385,8 +335,12 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
             <figure className="finale-viewer__figure">
               {currentFailed ? (
                 <div className="finale-viewer__missing" role="img" aria-label="这张照片暂时无法显示">
-                  <span>这张照片暂时无法显示</span>
-                  <small>它还在相册里，换一张看看吧</small>
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <rect x="4" y="6.5" width="24" height="19" rx="3.5" />
+                    <path d="M6.2 22.4l6.2-6.2 4.4 4.4 2.8-2.8 6.2 6.2" />
+                    <circle cx="21.2" cy="12.2" r="1.6" />
+                    <path d="M5.5 4.5l21 23" />
+                  </svg>
                 </div>
               ) : (
                 <img
@@ -396,11 +350,8 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
                   onError={() => markFailed(selected)}
                 />
               )}
-              <figcaption>
-                <span className="finale-viewer__index">
-                  {String(selected + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
-                </span>
-                <span>{current.caption}</span>
+              <figcaption className="sr-only">
+                第 {selected + 1} 张，共 {count} 张{currentFailed ? '，这张照片暂时无法显示' : `，${current.alt}`}
               </figcaption>
             </figure>
             <div className="finale-viewer__nav">
@@ -409,7 +360,7 @@ export function FinaleTree({ day, photos, onClose, onReplayAll }: Props) {
                   <path d="M14.5 6.5L9 12l5.5 5.5" />
                 </svg>
               </button>
-              <span>按 ← → 翻看 · Esc 关闭</span>
+              <span className="sr-only">按左右方向键翻看，按 Esc 关闭</span>
               <button type="button" onClick={() => stepViewer(1)} aria-label="下一张照片">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M9.5 6.5L15 12l-5.5 5.5" />

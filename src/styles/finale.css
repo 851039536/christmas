@@ -132,64 +132,6 @@
   pointer-events: auto;
 }
 
-.finale__head {
-  position: absolute;
-  left: clamp(22px, 3.4vw, 60px);
-  top: calc(clamp(22px, 4.4vh, 46px) + env(safe-area-inset-top, 0px));
-  width: min(35vw, 390px);
-  text-align: left;
-  animation: finaleHeadIn 1.25s var(--f-ease) .12s both;
-}
-
-.finale__eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin: 0;
-  color: #9c8663;
-  font-size: 10px;
-  line-height: 1.4;
-  letter-spacing: .32em;
-}
-
-.finale__eyebrow span {
-  color: #8a7250;
-  letter-spacing: .24em;
-}
-
-.finale__eyebrow i {
-  display: block;
-  width: clamp(20px, 2.4vw, 34px);
-  height: 1px;
-  background: linear-gradient(90deg, rgba(166, 132, 84, .64), rgba(166, 132, 84, .05));
-}
-
-.finale__title {
-  margin: clamp(8px, 1.2vh, 15px) 0 0;
-  color: #403b33;
-  font-size: clamp(27px, 2.75vw, 41px);
-  font-weight: 400;
-  line-height: 1.18;
-  letter-spacing: .2em;
-  text-indent: -.04em;
-  text-shadow: 0 1px 0 rgba(255, 254, 249, .72);
-}
-
-.finale__title:focus {
-  outline: none;
-}
-
-.finale__sub {
-  max-width: 27em;
-  margin: clamp(9px, 1.4vh, 15px) 0 0;
-  color: rgba(102, 94, 81, .74);
-  font-size: clamp(11px, .86vw, 13px);
-  line-height: 1.9;
-  letter-spacing: .08em;
-  text-wrap: pretty;
-  text-shadow: 0 1px 0 rgba(255, 254, 249, .68);
-}
-
 /* ---------- 回忆小相框：小、轻、形态各不相同 ---------- */
 
 .finale__lockets {
@@ -366,353 +308,125 @@
   transform: translateY(-1px) scale(1.02);
 }
 
-.finale__locket-date {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 8px);
-  z-index: 3;
-  padding: 4px 10px;
-  color: #5c5141;
-  font-size: clamp(10px, 1.15vh, 11.5px);
-  line-height: 1.4;
-  letter-spacing: .1em;
-  white-space: nowrap;
-  border: 1px solid rgba(157, 131, 91, .28);
-  border-radius: 999px;
-  background: rgba(255, 253, 247, .94);
-  box-shadow: 0 4px 12px -8px rgba(77, 64, 44, .3);
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, -4px);
-  transition: opacity .24s ease, transform .24s var(--f-ease);
-  backdrop-filter: blur(6px);
-}
-
-.finale__locket:hover .finale__locket-date,
-.finale__locket:focus-visible .finale__locket-date {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
 .finale__locket-missing {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  color: #8c806c;
-  font-size: clamp(7px, .95vh, 9px);
-  letter-spacing: .1em;
-  text-indent: .1em;
-  background: radial-gradient(circle at 46% 36%, #f5f1e7, #e7e3d7 78%);
-}
-
-.finale__locket-missing i {
-  display: block;
-  width: 24%;
-  aspect-ratio: 1;
-  border: 1px solid rgba(140, 124, 95, .56);
-  border-radius: 50%;
-  background: linear-gradient(135deg, transparent 44%, rgba(140, 124, 95, .5) 46% 54%, transparent 56%);
-}
-
-/* ---------- 枝叶间的祝愿小签：竖排宋体，轻轻摆动 ---------- */
-
-.finale__wishTags {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.finale__wishTag {
-  --tag-line: #ac9064;
-  --tag-paper: #fcf7eb;
-  --tag-ink: #66553e;
-
-  position: absolute;
-  left: var(--tag-x);
-  top: var(--tag-y);
-  z-index: 2;
-  display: block;
-  width: var(--tag-w);
-  height: var(--tag-h);
-  transform: translate(-50%, -50%) rotate(var(--tag-tilt, 0deg));
-  transform-origin: 50% -18px;
-  animation:
-    finaleTagIn .9s var(--f-ease) var(--tag-delay, .8s) both,
-    finaleTagSway 6.4s ease-in-out calc(var(--tag-delay, .8s) + .9s) infinite alternate;
-}
-
-.finale__wishTag.is-sage {
-  --tag-line: #94a394;
-  --tag-paper: #f4f6ee;
-  --tag-ink: #536554;
-}
-
-.finale__wishTag.is-berry {
-  --tag-line: #b78c82;
-  --tag-paper: #fbf1ea;
-  --tag-ink: #77534b;
-}
-
-.finale__wishTag-thread {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% - 1px);
-  display: block;
-  width: 1px;
-  height: clamp(18px, 3.4vh, 36px);
-  transform: translateX(-50%);
-  background: linear-gradient(0deg, rgba(141, 119, 84, .56), rgba(141, 119, 84, .04));
-}
-
-.finale__wishTag-thread::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -2px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  transform: translateX(-50%);
-  background: #b89a69;
-  box-shadow: 0 0 0 2px rgba(255, 253, 247, .56);
-}
-
-.finale__wishTag-paper {
-  position: relative;
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  padding: 7px 0 5px;
-  color: var(--tag-ink);
-  font-size: clamp(11px, 1.55vh, 13.5px);
-  font-weight: 400;
-  line-height: 1.15;
-  letter-spacing: .04em;
-  writing-mode: vertical-rl;
-  text-orientation: upright;
-  border: 1px solid var(--tag-line);
-  border-radius: 3px 3px 9px 9px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, .4), rgba(255, 255, 255, 0) 42%),
-    var(--tag-paper);
-  box-shadow:
-    0 0 0 2px rgba(255, 253, 248, .56),
-    0 5px 10px -6px rgba(82, 69, 48, .32),
-    inset 0 0 0 2px rgba(255, 255, 255, .26);
+  border-radius: inherit;
+  color: #9a8d78;
+  background: radial-gradient(circle at 46% 36%, #f5f1e7, #e7e3d7 78%);
 }
 
-.finale__wishTag-paper::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 3px;
-  width: 3px;
-  height: 3px;
-  border: 1px solid var(--tag-line);
-  border-radius: 50%;
-  transform: translateX(-50%);
-  background: rgba(255, 253, 248, .7);
+.finale__locket-missing svg {
+  display: block;
+  width: 42%;
+  height: 42%;
+  max-width: 24px;
+  max-height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .8;
 }
 
-@keyframes finaleTagIn {
-  0% { opacity: 0; translate: 0 -14px; scale: .8; }
-  62% { opacity: 1; }
-  100% { opacity: 1; translate: 0 0; scale: 1; }
-}
-
-@keyframes finaleTagSway {
-  from { rotate: -1.6deg; }
-  to { rotate: 1.6deg; }
-}
-
-/* ---------- 边角题款：正文色，不用暗色浮层 ---------- */
+/* ---------- 边角纯图标操作：不显示任何文字，只留纸质圆钮 ---------- */
 
 .finale__back {
   position: absolute;
   top: calc(clamp(22px, 4.4vh, 46px) + env(safe-area-inset-top, 0px));
-  right: clamp(22px, 3.4vw, 60px);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 2px;
-  border: 0;
-  appearance: none;
-  background: none;
-  color: rgba(79, 72, 61, .7);
-  font: inherit;
-  font-size: 12px;
-  line-height: 1;
-  letter-spacing: .16em;
-  cursor: pointer;
+  right: calc(clamp(22px, 3.4vw, 60px) + env(safe-area-inset-right, 0px));
   opacity: 0;
-  transform: translateY(7px);
-  transition: opacity 1s ease, transform 1s var(--f-ease), color .25s ease;
+  translate: 0 7px;
+}
+
+.finale__actions {
+  position: absolute;
+  right: calc(clamp(22px, 3.4vw, 60px) + env(safe-area-inset-right, 0px));
+  bottom: calc(clamp(22px, 4.2vh, 42px) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+  opacity: 0;
+  translate: 0 7px;
+  transition: opacity 1s ease .08s, translate 1s var(--f-ease) .08s;
+}
+
+.finale__back,
+.finale__action {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(151, 127, 90, .34);
+  border-radius: 50%;
+  appearance: none;
+  background: rgba(255, 253, 248, .62);
+  color: rgba(79, 72, 61, .74);
+  font: inherit;
+  line-height: 0;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    0 6px 14px -10px rgba(77, 64, 44, .42),
+    inset 0 1px 0 rgba(255, 255, 255, .78);
+  transition:
+    color .25s ease,
+    background .25s ease,
+    border-color .25s ease,
+    box-shadow .25s ease,
+    transform .25s var(--f-ease),
+    opacity 1s ease,
+    translate 1s var(--f-ease);
 }
 
 .finale__back svg,
 .finale__action svg {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   flex: none;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.2;
+  stroke-width: 1.25;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.finale__back:hover {
-  color: #8c6e41;
-}
-
-.finale__back:focus-visible,
-.finale__action:focus-visible {
-  border-radius: 2px;
-  outline: 2px solid #a38556;
-  outline-offset: 5px;
-}
-
-.finale__actions {
-  position: absolute;
-  right: clamp(22px, 3.4vw, 60px);
-  bottom: calc(clamp(22px, 4.2vh, 42px) + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 1.4vw, 22px);
-  opacity: 0;
-  transform: translateY(7px);
-  transition: opacity 1s ease .08s, transform 1s var(--f-ease) .08s;
-}
-
-.finale__action {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 1px;
-  border: 0;
-  appearance: none;
-  background: none;
-  color: rgba(79, 72, 61, .74);
-  font: inherit;
-  font-size: 12px;
-  line-height: 1;
-  letter-spacing: .15em;
-  text-decoration: none;
-  cursor: pointer;
-  transition: color .25s ease;
-}
-
-.finale__action::after {
-  content: "";
-  position: absolute;
-  left: 27px;
-  right: 0;
-  bottom: 4px;
-  height: 1px;
-  background: linear-gradient(90deg, rgba(160, 127, 78, .64), rgba(160, 127, 78, .12));
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform .35s var(--f-ease);
-}
-
-.finale__action:hover {
-  color: #85673c;
-}
-
-.finale__action:hover::after {
-  transform: scaleX(1);
 }
 
 .finale__action--album {
   color: rgba(67, 60, 49, .84);
 }
 
-.finale__count {
-  margin-left: 2px;
-  padding-left: 8px;
-  border-left: 1px solid rgba(144, 119, 81, .3);
-  color: #987a4c;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 11px;
-  letter-spacing: .06em;
-  font-feature-settings: "lnum" 1, "tnum" 1;
+.finale__back:hover,
+.finale__action:hover {
+  color: #7f6036;
+  border-color: rgba(160, 127, 78, .6);
+  background: #f5eddf;
+  box-shadow:
+    0 9px 18px -11px rgba(77, 64, 44, .5),
+    inset 0 1px 0 rgba(255, 255, 255, .86);
+  transform: translateY(-1px);
 }
 
-.finale__action-rule {
-  display: block;
-  width: 1px;
-  height: 15px;
-  background: rgba(125, 109, 82, .22);
+.finale__back:active,
+.finale__action:active {
+  transform: translateY(0) scale(.96);
 }
 
-.finale__hint {
-  position: absolute;
-  left: clamp(22px, 3.4vw, 60px);
-  bottom: calc(clamp(22px, 4.2vh, 42px) + env(safe-area-inset-bottom, 0px) + 15px);
-  margin: 0;
-  color: rgba(108, 99, 83, .58);
-  font-size: 10.5px;
-  line-height: 1.6;
-  letter-spacing: .13em;
-  opacity: 0;
-  transform: translateY(7px);
-  transition: opacity 1.1s ease .18s, transform 1.1s var(--f-ease) .18s;
-}
-
-.finale__blessing {
-  position: absolute;
-  left: clamp(22px, 3.4vw, 60px);
-  bottom: calc(clamp(22px, 4.2vh, 42px) + env(safe-area-inset-bottom, 0px) + 49px);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  opacity: 0;
-  transform: translateY(7px);
-  transition: opacity 1.15s ease .24s, transform 1.15s var(--f-ease) .24s;
-}
-
-.finale__blessing-en {
-  color: #9a835e;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 9.5px;
-  line-height: 1.5;
-  letter-spacing: .32em;
-}
-
-.finale__blessing-cn {
-  margin: 0;
-  color: rgba(66, 59, 48, .8);
-  font-size: clamp(13px, 1.08vw, 16px);
-  line-height: 1.6;
-  letter-spacing: .1em;
-  text-shadow: 0 1px 0 rgba(255, 253, 248, .8);
+.finale__back:focus-visible,
+.finale__action:focus-visible {
+  outline: 2px solid #a38556;
+  outline-offset: 5px;
 }
 
 .finale[data-ready="true"] .finale__back,
-.finale[data-ready="true"] .finale__actions,
-.finale[data-ready="true"] .finale__hint,
-.finale[data-ready="true"] .finale__blessing {
+.finale[data-ready="true"] .finale__actions {
   opacity: 1;
-  transform: none;
-}
-
-@keyframes finaleHeadIn {
-  from { opacity: 0; transform: translateY(13px); }
-  to { opacity: 1; transform: none; }
+  translate: 0 0;
 }
 
 @keyframes finaleLocketIn {
@@ -769,46 +483,28 @@
     0 7px 18px -12px rgba(78, 64, 42, .25);
 }
 
-.finale-viewer__figure figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 16px;
-  margin-top: 16px;
-  color: #786e5f;
-  font-size: 12px;
-  line-height: 1.7;
-  letter-spacing: .12em;
-}
-
-.finale-viewer__index {
-  color: #9a7a49;
-  font-family: Georgia, "Times New Roman", serif;
-  letter-spacing: .16em;
-  font-feature-settings: "lnum" 1, "tnum" 1;
-}
-
 .finale-viewer__missing {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
+  display: grid;
+  place-items: center;
   width: min(72vw, 520px);
   aspect-ratio: 4 / 3;
   padding: 28px;
-  color: #6f6555;
-  font-size: 15px;
-  letter-spacing: .12em;
-  text-align: center;
+  color: #9b8d76;
   border: 1px dashed rgba(151, 128, 92, .46);
+  border-radius: 2px;
   background: radial-gradient(circle at 50% 40%, #fbf8f1, #ebe5d9 82%);
 }
 
-.finale-viewer__missing small {
-  color: #948976;
-  font-size: 11px;
-  letter-spacing: .08em;
+.finale-viewer__missing svg {
+  display: block;
+  width: clamp(48px, 6vw, 72px);
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .78;
 }
 
 .finale-viewer__close {
@@ -897,22 +593,9 @@
   to { opacity: 1; transform: none; }
 }
 
-/* ---------- 矮桌面：收起说明与提示，保留树、标题和操作 ---------- */
+/* ---------- 矮桌面：收紧图标边距，给树与相片多留空间 ---------- */
 
 @media (min-width: 760px) and (max-height: 700px) {
-  .finale__head {
-    top: calc(clamp(16px, 3.6vh, 26px) + env(safe-area-inset-top, 0px));
-  }
-
-  .finale__title {
-    margin-top: 6px;
-    font-size: clamp(25px, 4vh, 31px);
-  }
-
-  .finale__sub {
-    display: none;
-  }
-
   .finale__back {
     top: calc(clamp(16px, 3.6vh, 26px) + env(safe-area-inset-top, 0px));
   }
@@ -920,113 +603,20 @@
   .finale__actions {
     bottom: calc(clamp(14px, 2.8vh, 22px) + env(safe-area-inset-bottom, 0px));
   }
-
-  .finale__hint {
-    display: none;
-  }
 }
 
 /* ---------- 紧凑版：窄屏或很矮的窗口 ---------- */
 
 @media (max-width: 759px), (max-height: 559px) {
-  .finale__head {
-    left: max(17px, env(safe-area-inset-left, 0px));
-    top: calc(max(15px, env(safe-area-inset-top, 0px)) + 6px);
-    width: min(68vw, 290px);
-  }
-
-  .finale__eyebrow {
-    gap: 8px;
-    font-size: 8.5px;
-    letter-spacing: .22em;
-  }
-
-  .finale__eyebrow i {
-    width: 18px;
-  }
-
-  .finale__title {
-    margin-top: 6px;
-    font-size: clamp(24px, 6.4vw, 32px);
-    letter-spacing: .16em;
-  }
-
-  .finale__sub {
-    display: none;
-  }
-
   .finale__back {
     top: calc(max(15px, env(safe-area-inset-top, 0px)) + 6px);
     right: max(15px, env(safe-area-inset-right, 0px));
-    gap: 3px;
-    font-size: 11px;
-    letter-spacing: .08em;
-  }
-
-  .finale__back svg {
-    width: 16px;
-    height: 16px;
   }
 
   .finale__actions {
-    right: max(16px, env(safe-area-inset-right, 0px));
+    right: max(15px, env(safe-area-inset-right, 0px));
     bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 4px);
-    gap: 11px;
-  }
-
-  .finale__action {
-    gap: 5px;
-    font-size: 11px;
-    letter-spacing: .07em;
-  }
-
-  .finale__action svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .finale__action::after,
-  .finale__action-rule {
-    display: none;
-  }
-
-  .finale__count {
-    margin-left: 0;
-    padding-left: 5px;
-    font-size: 10px;
-  }
-
-  .finale__hint {
-    display: none;
-  }
-
-  .finale__blessing {
-    left: 50%;
-    bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 61px);
-    align-items: center;
-    width: 86vw;
-    max-width: 340px;
-    text-align: center;
-    transform: translate(-50%, 7px);
-  }
-
-  .finale__blessing-en {
-    font-size: 8.5px;
-    letter-spacing: .28em;
-  }
-
-  .finale__blessing-cn {
-    font-size: 13px;
-    line-height: 1.6;
-    letter-spacing: .07em;
-  }
-
-  .finale[data-ready="true"] .finale__blessing {
-    transform: translate(-50%, 0);
-  }
-
-  .finale__locket-date {
-    display: none;
+    gap: 9px;
   }
 
   .finale-viewer {
@@ -1042,40 +632,28 @@
     top: -48px;
     right: 0;
   }
-
-  .finale-viewer__nav span {
-    display: none;
-  }
 }
 
-/* ---------- 减少动态效果：直接呈现最终纸面，信息与操作一个不少 ---------- */
+/* ---------- 减少动态效果：直接呈现最终纸面与图标操作 ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .finale__head,
   .finale__locket,
-  .finale__wishTag,
   .finale-viewer,
   .finale-viewer__panel {
     animation: none !important;
   }
 
   .finale__back,
-  .finale__actions,
-  .finale__hint,
-  .finale__blessing {
+  .finale__actions {
     opacity: 1 !important;
+    translate: 0 0 !important;
     transition: none !important;
   }
 
   .finale__back,
-  .finale__actions,
-  .finale__hint {
-    transform: none !important;
-  }
-
+  .finale__action,
   .finale__locket-frame,
   .finale__locket-frame img,
-  .finale__locket-date,
   .finale-viewer__close,
   .finale-viewer__nav button {
     transition: none !important;

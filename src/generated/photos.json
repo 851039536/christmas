@@ -1,14 +1,10 @@
 {
   "files": [
-    "photos/195e12cb94ec9833da35f408a09a929f.jpg",
-    "photos/3f94acc0f2cff789faafdfcd35f6878e.jpg",
     "photos/7ffe07b05f155ef5aeddb80203a29af8.jpg",
     "photos/_20261219201514_5_4.jpg",
     "photos/_20261219201515_6_4.jpg",
-    "photos/_20261219201516_7_4.jpg",
     "photos/_20261219201518_8_4.jpg",
     "photos/_20261219201520_9_4.jpg",
-    "photos/_20261219201523_10_4.jpg",
     "photos/_20261219201526_11_4.png",
     "photos/_20261219201527_12_4.jpg",
     "photos/_20261219201528_13_4.jpg",
@@ -17,22 +13,10 @@
     "photos/_20261219201546_17_4.jpg",
     "photos/_20261219201548_18_4.jpg",
     "photos/ac5237449ec0cc3c44b2f3678200585c.jpg",
-    "photos/ca4ae9c78e5d39c5a7968af2cb6c9104.jpg",
     "photos/d992498384e4f9cca99a30fcabcf7075.jpg",
-    "photos/d9fcf804fba241f4a7a64c09f1a5583d.png",
-    "photos/e55d7c24f5195075637c7791d30ca3cc.jpg"
+    "photos/d9fcf804fba241f4a7a64c09f1a5583d.png"
   ],
   "items": [
-    {
-      "src": "photos/195e12cb94ec9833da35f408a09a929f.jpg",
-      "takenAt": "2026-12-19",
-      "source": "mtime"
-    },
-    {
-      "src": "photos/3f94acc0f2cff789faafdfcd35f6878e.jpg",
-      "takenAt": "2026-12-19",
-      "source": "mtime"
-    },
     {
       "src": "photos/7ffe07b05f155ef5aeddb80203a29af8.jpg",
       "takenAt": "2026-12-19",
@@ -49,22 +33,12 @@
       "source": "filename"
     },
     {
-      "src": "photos/_20261219201516_7_4.jpg",
-      "takenAt": "2026-12-19",
-      "source": "filename"
-    },
-    {
       "src": "photos/_20261219201518_8_4.jpg",
       "takenAt": "2026-12-19",
       "source": "filename"
     },
     {
       "src": "photos/_20261219201520_9_4.jpg",
-      "takenAt": "2026-12-19",
-      "source": "filename"
-    },
-    {
-      "src": "photos/_20261219201523_10_4.jpg",
       "takenAt": "2026-12-19",
       "source": "filename"
     },
@@ -109,22 +83,12 @@
       "source": "mtime"
     },
     {
-      "src": "photos/ca4ae9c78e5d39c5a7968af2cb6c9104.jpg",
-      "takenAt": "2026-12-19",
-      "source": "mtime"
-    },
-    {
       "src": "photos/d992498384e4f9cca99a30fcabcf7075.jpg",
       "takenAt": "2026-12-19",
       "source": "mtime"
     },
     {
       "src": "photos/d9fcf804fba241f4a7a64c09f1a5583d.png",
-      "takenAt": "2026-12-19",
-      "source": "mtime"
-    },
-    {
-      "src": "photos/e55d7c24f5195075637c7791d30ca3cc.jpg",
       "takenAt": "2026-12-19",
       "source": "mtime"
     }

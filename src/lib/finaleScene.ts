@@ -65,18 +65,6 @@ export interface FinaleLight {
   tone: FinaleLightTone;
 }
 
-export interface FinaleWishTag {
-  text: string;
-  /** 视口中的中心点与小纸签尺寸 */
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  tilt: number;
-  delay: number;
-  tone: FinaleLocketTone;
-}
-
 export type FinaleHangingKind = 'star' | 'bauble' | 'bell' | 'drop' | 'snow';
 export type FinaleHangingTone = 'gold' | 'berry' | 'sage' | 'ivory';
 
@@ -105,7 +93,6 @@ export interface FinaleScenePlan {
   frame: FinaleFrame;
   star: FinaleStar;
   photoAnchors: FinalePhotoAnchor[];
-  wishTags: FinaleWishTag[];
   hangingOrnaments: FinaleHangingOrnament[];
   lights: FinaleLight[];
 }
@@ -114,7 +101,6 @@ const TAU = Math.PI * 2;
 const LOCKET_SALT = 0x7a3c91e5;
 const LIGHT_SALT = 0x2f7d4c63;
 const SHAPE_SALT = 0x0dd5a831;
-const WISH_SALT = 0x6b1e4a77;
 const HANGING_SALT = 0x4b1c9e73;
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
@@ -128,7 +114,7 @@ const WIDE_ANCHORS = [
   { x: 595, y: 780 },
   { x: 265, y: 850 },
   { x: 735, y: 890 },
-  { x: 500, y: 965 }
+  { x: 500, y: 925 }
 ] as const;
 
 const COMPACT_ANCHORS = [
@@ -151,16 +137,6 @@ const WIDE_SHAPES: readonly FinaleLocketShape[] = [
   'stamp'
 ];
 const COMPACT_SHAPES: readonly FinaleLocketShape[] = ['circle', 'arch', 'square', 'oval', 'stamp'];
-
-const WISH_SLOTS = [
-  { x: 500, y: 270 },
-  { x: 530, y: 520 },
-  { x: 205, y: 650 },
-  { x: 795, y: 690 },
-  { x: 360, y: 850 },
-  { x: 650, y: 985 }
-] as const;
-const WISH_WORDS = ['平安', '喜乐', '如愿', '常安', '顺遂', '胜意', '欢愉', '团圆'] as const;
 
 const HANGING_HERO_SLOTS = [
   { x: 449, y: 214, kind: 'star', size: 14, thread: 30, amplitude: 16 },
@@ -213,28 +189,30 @@ export function isCompactFinale(width: number, height: number): boolean {
 
 /**
  * 树顶留白、主干落在下缘附近；16:9 时由高度决定大小，
- * 竖屏时由宽度决定大小，再把树放在标题与操作区之间。
+ * 竖屏时由宽度决定大小，整棵树再居中放在上下操作区之间。
+ * 终章不再显示文字后，桌面把树放大到约 1.09 倍视口高，
+ * 紧凑竖屏允许最宽枝条略微出血，换满屏的体量感。
  */
 export function fitFinaleFrame(width: number, height: number, compact: boolean): FinaleFrame {
   const w = Math.max(1, width);
   const h = Math.max(1, height);
-  const topPad = h * (compact ? 0.085 : 0.045);
-  const bottom = h * (compact ? 1.035 : 1.035);
-  const scale = Math.min(
-    (bottom - topPad) / FINALE_STAGE.height,
-    (w * (compact ? 0.95 : 0.94)) / FINALE_STAGE.width
-  );
+  const topPad = h * (compact ? 0.085 : 0.015);
+  const bottom = h * (compact ? 1.035 : 1.105);
+  const widthFit = (w * (compact ? 1.06 : 0.98)) / FINALE_STAGE.width;
+  const heightFit = (bottom - topPad) / FINALE_STAGE.height;
+  const scale = Math.min(heightFit, widthFit);
   const stageWidth = FINALE_STAGE.width * scale;
   const stageHeight = FINALE_STAGE.height * scale;
   const x = (w - stageWidth) / 2;
-  const heightLimited = topPad + stageHeight <= bottom + 0.5;
-  const y = heightLimited ? topPad : Math.max(topPad, (h - stageHeight) * 0.24);
+  // 宽度受限的竖屏把树放在画面中部；高度受限的横屏继续保持满高、树脚略微出血
+  const y =
+    widthFit < heightFit ? Math.max(topPad, (h - stageHeight) * 0.42) : topPad;
   return { x, y, scale, width: stageWidth, height: stageHeight };
 }
 
 function locketBaseSize(width: number, height: number, compact: boolean): number {
-  if (compact) return Math.max(36, Math.min(50, Math.min(width * 0.108, height * 0.06)));
-  return Math.max(46, Math.min(64, Math.min(width * 0.038, height * 0.06)));
+  if (compact) return Math.max(46, Math.min(62, Math.min(width * 0.135, height * 0.075)));
+  return Math.max(56, Math.min(80, Math.min(width * 0.047, height * 0.076)));
 }
 
 function locketDimensions(
@@ -349,31 +327,6 @@ function planLights(seed: number, compact: boolean): FinaleLight[] {
   return lights;
 }
 
-function planWishTags(seed: number, frame: FinaleFrame, compact: boolean): FinaleWishTag[] {
-  // 手机屏幕留给树与角上操作，不把祝愿小签挤成一团；桌面宽屏才把它们挂进枝叶间
-  if (compact) return [];
-  const rng = mulberry32(hashSeed(seed ^ WISH_SALT));
-  const words = shuffle(rng, WISH_WORDS).slice(0, WISH_SLOTS.length);
-  const width = Math.max(27, Math.min(34, frame.scale * 35));
-  const height = width * 1.72;
-  const tones: FinaleLocketTone[] = ['antique', 'sage', 'antique', 'berry'];
-
-  return WISH_SLOTS.map((slot, index) => {
-    const designX = slot.x + (rng() - 0.5) * 14;
-    const designY = slot.y + (rng() - 0.5) * 12;
-    return {
-      text: words[index],
-      x: round2(frame.x + designX * frame.scale),
-      y: round2(frame.y + designY * frame.scale),
-      width: round2(width),
-      height: round2(height),
-      tilt: round2((rng() - 0.5) * 11),
-      delay: round2(0.75 + index * 0.09),
-      tone: tones[index % tones.length]
-    };
-  });
-}
-
 function planHangingOrnaments(seed: number, compact: boolean): FinaleHangingOrnament[] {
   const rng = mulberry32(hashSeed(seed ^ HANGING_SALT));
   const heroSlots = compact ? HANGING_HERO_SLOTS.slice(0, 10) : HANGING_HERO_SLOTS;
@@ -446,7 +399,6 @@ export function planFinaleScene(
     frame,
     star,
     photoAnchors: planPhotoAnchors(seed, frame, w, h, compact, photoCount),
-    wishTags: planWishTags(seed, frame, compact),
     hangingOrnaments: planHangingOrnaments(seed, compact),
     lights: planLights(seed, compact)
   };
