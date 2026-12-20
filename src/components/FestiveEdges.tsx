@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { cssVars } from '../lib/styles';
+import { round1, round2 } from '../lib/math';
 import { hashSeed, mulberry32 } from '../lib/random';
 import { snowflakePath, sparklePath, starPath } from '../lib/sceneKit';
 import { SWAG_VIEW, VINE_VIEW, buildSwag, buildVine } from '../lib/festiveDecor';
@@ -59,9 +60,6 @@ function cubicPoint(c: Curve, t: number): { x: number; y: number; tx: number; ty
   return { x, y, tx: tx / len, ty: ty / len };
 }
 
-const r1 = (value: number): number => Math.round(value * 10) / 10;
-const r2 = (value: number): number => Math.round(value * 100) / 100;
-
 /** 边缘挂饰的线稿路径：雪花 / 四角星芒 / 五角星 */
 function edgeMotifPath(kind: EdgeMotifKind, size: number): string {
   if (kind === 'snow') return snowflakePath(0, 0, size * 0.55);
@@ -90,17 +88,17 @@ function buildSprig(seed: number): Sprig {
       for (const side of [-1, 1]) {
         const length = baseLen * (0.7 + rng() * 0.42);
         needles.push({
-          x1: r1(point.x),
-          y1: r1(point.y),
-          x2: r1(point.x + point.tx * length * 0.4 + nx * side * length * 0.86),
-          y2: r1(point.y + point.ty * length * 0.4 + ny * side * length * 0.86)
+          x1: round1(point.x),
+          y1: round1(point.y),
+          x2: round1(point.x + point.tx * length * 0.4 + nx * side * length * 0.86),
+          y2: round1(point.y + point.ty * length * 0.4 + ny * side * length * 0.86)
         });
       }
       if ((curveIndex === 0 && j % 2 === 0) || (curveIndex > 0 && j % 3 === 1)) {
         bulbs.push({
-          x: r1(point.x),
-          y: r1(point.y + 4),
-          delay: -r2(rng() * 3)
+          x: round1(point.x),
+          y: round1(point.y + 4),
+          delay: -round2(rng() * 3)
         });
       }
     }
@@ -137,12 +135,12 @@ export function FestiveEdges({ seed }: Props) {
             key={index}
             className="edges__flake"
             style={cssVars({
-              '--dust-x': `${r2(flake.x)}%`,
-              '--dust-y': `${r2(flake.y)}%`,
-              '--dust-size': `${r2(flake.size)}px`,
-              '--dust-drift': `${r2(flake.drift)}px`,
-              '--dust-delay': `${r2(flake.delay)}s`,
-              '--dust-dur': `${r2(flake.dur)}s`
+              '--dust-x': `${round2(flake.x)}%`,
+              '--dust-y': `${round2(flake.y)}%`,
+              '--dust-size': `${round2(flake.size)}px`,
+              '--dust-drift': `${round2(flake.drift)}px`,
+              '--dust-delay': `${round2(flake.delay)}s`,
+              '--dust-dur': `${round2(flake.dur)}s`
             })}
           />
         ))}
@@ -184,7 +182,7 @@ export function FestiveEdges({ seed }: Props) {
             <g
               key={index}
               className="edges__hanger"
-              style={cssVars({ '--hang-delay': `${r2(-(index * 0.9 + 0.3))}s` })}
+              style={cssVars({ '--hang-delay': `${round2(-(index * 0.9 + 0.3))}s` })}
             >
               <line x1={hanger.x} y1={hanger.y} x2={hanger.x} y2={hanger.y + hanger.len} />
               {hanger.kind === 'ball' ? (

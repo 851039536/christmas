@@ -7,6 +7,7 @@ import {
   type FinaleLightTone,
   type FinaleScenePlan
 } from './finaleScene';
+import { clamp } from './math';
 import { hashSeed, mulberry32 } from './random';
 
 /**
@@ -165,8 +166,6 @@ const BULB_GLOWS: Record<FinaleLightTone, readonly [string, string]> = {
 const SPARKLE_TONES = ['#c5a168', '#95a996', '#c69389'] as const;
 const FLAKE_TONES = ['#b39a72', '#98aa99'] as const;
 
-const clamp = (value: number, low: number, high: number): number =>
-  Math.min(high, Math.max(low, value));
 const smoothstep = (value: number): number => {
   const v = clamp(value, 0, 1);
   return v * v * (3 - 2 * v);

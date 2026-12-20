@@ -14,6 +14,13 @@ interface PendingFile {
   url: string;
 }
 
+interface PhotoRequestOptions {
+  request: (signal: AbortSignal) => Promise<Response>;
+  fallbackError: string;
+  failurePrefix: string;
+  successFlash: string;
+}
+
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/gif';
 /** 单张上限换算用的字节常量，避免到处写 1024 * 1024 */
 const MB = 1024 * 1024;
@@ -193,53 +200,61 @@ export function UploadPage({ active }: Props) {
     location.reload();
   };
 
-  const removePhoto = async (src: string) => {
-    if (!isDev) return;
-    const name = baseName(src);
-    if (!window.confirm('不再保留这张照片吗？它会从相册里移除，删除后无法恢复。')) return;
+  /**
+   * 执行一次会重载页面的相册写请求：统一处理忙碌态、取消、服务端错误和成功后的提示。
+   * `request` 只负责发请求，不读取响应；非 2xx 时由这里转成可展示的错误文案。
+   */
+  const runPhotoRequest = async ({
+    request,
+    fallbackError,
+    failurePrefix,
+    successFlash
+  }: PhotoRequestOptions) => {
     const controller = new AbortController();
     abortRef.current = controller;
     setBusy(true);
     setMessage('');
     try {
-      const response = await fetch(`/api/photos?name=${encodeURIComponent(name)}`, {
-        method: 'DELETE',
-        signal: controller.signal
-      });
-      if (!response.ok) throw new Error(await readApiError(response, '移除失败'));
-      putFlash('这张照片已从相册移除');
+      const response = await request(controller.signal);
+      if (!response.ok) throw new Error(await readApiError(response, fallbackError));
+      putFlash(successFlash);
       location.reload();
     } catch (error) {
       if (controller.signal.aborted) return;
-      const reason = error instanceof Error ? error.message : '移除失败';
-      setMessage(`没有移除成功：${reason}`);
+      const reason = error instanceof Error ? error.message : fallbackError;
+      setMessage(`${failurePrefix}：${reason}`);
       setBusy(false);
     }
+  };
+
+  const removePhoto = async (src: string) => {
+    if (!isDev) return;
+    const name = baseName(src);
+    if (!window.confirm('不再保留这张照片吗？它会从相册里移除，删除后无法恢复。')) return;
+    await runPhotoRequest({
+      request: (signal) =>
+        fetch(`/api/photos?name=${encodeURIComponent(name)}`, { method: 'DELETE', signal }),
+      fallbackError: '移除失败',
+      failurePrefix: '没有移除成功',
+      successFlash: '这张照片已从相册移除'
+    });
   };
 
   const changePhotoDay = async (src: string, value: string) => {
     if (!isDev) return;
     const name = baseName(src);
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setBusy(true);
-    setMessage('');
-    try {
-      const response = await fetch('/api/photos', {
-        method: 'PATCH',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name, takenAt: value || null }),
-        signal: controller.signal
-      });
-      if (!response.ok) throw new Error(await readApiError(response, '设置日期失败'));
-      putFlash(value ? `已将 ${name} 归到 ${value}` : `已恢复 ${name} 的自动日期`);
-      location.reload();
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      const reason = error instanceof Error ? error.message : '设置日期失败';
-      setMessage(`没有设置成功：${reason}`);
-      setBusy(false);
-    }
+    await runPhotoRequest({
+      request: (signal) =>
+        fetch('/api/photos', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name, takenAt: value || null }),
+          signal
+        }),
+      fallbackError: '设置日期失败',
+      failurePrefix: '没有设置成功',
+      successFlash: value ? `已将 ${name} 归到 ${value}` : `已恢复 ${name} 的自动日期`
+    });
   };
 
   const toggleSelected = (src: string) => {
@@ -267,26 +282,18 @@ export function UploadPage({ active }: Props) {
     ) {
       return;
     }
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setBusy(true);
-    setMessage('');
-    try {
-      const response = await fetch('/api/photos', {
-        method: 'DELETE',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ names }),
-        signal: controller.signal
-      });
-      if (!response.ok) throw new Error(await readApiError(response, '移除失败'));
-      putFlash(`已移除 ${names.length} 张照片`);
-      location.reload();
-    } catch (error) {
-      if (controller.signal.aborted) return;
-      const reason = error instanceof Error ? error.message : '移除失败';
-      setMessage(`没有移除成功：${reason}`);
-      setBusy(false);
-    }
+    await runPhotoRequest({
+      request: (signal) =>
+        fetch('/api/photos', {
+          method: 'DELETE',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ names }),
+          signal
+        }),
+      fallbackError: '移除失败',
+      failurePrefix: '没有移除成功',
+      successFlash: `已移除 ${names.length} 张照片`
+    });
   };
 
   const groups = useMemo(() => {

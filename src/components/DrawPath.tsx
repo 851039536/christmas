@@ -17,24 +17,3 @@ export function DrawPath({ d, delay, dur = 1.2, className }: PathProps) {
     />
   );
 }
-
-interface CircleProps {
-  cx: number;
-  cy: number;
-  r: number;
-  delay: number;
-  dur?: number;
-  className?: string | undefined;
-}
-
-export function DrawCircle({ cx, cy, r, delay, dur = 1.2, className }: CircleProps) {
-  return (
-    <circle
-      className={className ? `draw ${className}` : 'draw'}
-      style={cssVars({ '--enter-delay': relDelay(delay), '--draw-dur': `${dur}s` })}
-      cx={cx}
-      cy={cy}
-      r={r}
-    />
-  );
-}

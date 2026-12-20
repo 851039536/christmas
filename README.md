@@ -250,7 +250,7 @@ christmas/
 │  ├─ lib/
 │  │  ├─ calendar.ts         # 季节、日期、种子、月历格子；pad2 / seedOf
 │  │  ├─ random.ts           # mulberry32 / 抽样 / 洗牌
-│  │  ├─ math.ts             # clamp / rnd / roundTo
+│  │  ├─ math.ts             # clamp / rnd / roundTo / round1 / round2
 │  │  ├─ daily.ts            # 日期 → 每日主景 / 照片 / 动画；wavePhotos 轮换
 │  │  ├─ layout.ts           # 1–3 张照片的布局模板与相框风格抽样
 │  │  ├─ photos.ts           # 读取清单与拍摄日期索引

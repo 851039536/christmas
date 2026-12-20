@@ -268,7 +268,7 @@ data-reveal / data-caption / data-shadow
 
 ## 7. 四季主景与每日变体
 
-四套场景统一 `viewBox="0 0 300 470"`，复用 `DrawPath` / `DrawCircle` / `applyDrawLengths` 的描线机制：
+四套场景统一 `viewBox="0 0 300 470"`，复用 `DrawPath` / `applyDrawLengths` 的描线机制：
 
 - 春：花枝、樱花簇、嫩芽、草地；变体控制左右镜像与花簇数量。
 - 夏：太阳、海平线、海浪、帆船、海鸥、云；变体控制太阳位置、船的位置与云量。

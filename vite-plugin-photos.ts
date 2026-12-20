@@ -3,9 +3,9 @@ import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 import exifr from 'exifr';
-import { CONFIG } from './src/config';
-import { dayKeyOf, parseDayKey } from './src/lib/calendar';
-import type { PhotoMeta, PhotoSource } from './src/types';
+import { CONFIG } from './src/config.ts';
+import { dayKeyOf, parseDayKey } from './src/lib/calendar.ts';
+import type { PhotoMeta, PhotoSource } from './src/types.ts';
 
 const PHOTO_DIR = 'public/photos';
 const MANIFEST_FILE = 'src/generated/photos.json';

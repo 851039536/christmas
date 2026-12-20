@@ -18,3 +18,13 @@ export function roundTo(value: number, digits: number): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
 }
+
+/** 保留一位小数（装饰坐标常用精度） */
+export function round1(value: number): number {
+  return roundTo(value, 1);
+}
+
+/** 保留两位小数（相框旋转与延迟常用精度） */
+export function round2(value: number): number {
+  return roundTo(value, 2);
+}

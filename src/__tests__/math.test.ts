@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, rnd, roundTo } from '../lib/math';
+import { clamp, rnd, round1, round2, roundTo } from '../lib/math';
 import { mulberry32 } from '../lib/random';
 
 describe('clamp', () => {
@@ -43,5 +43,13 @@ describe('roundTo', () => {
 
   it('整数不受影响', () => {
     expect(roundTo(2026, 3)).toBe(2026);
+  });
+});
+
+describe('round1 / round2', () => {
+  it('分别保留一位和两位小数', () => {
+    expect(round1(12.345)).toBe(12.3);
+    expect(round2(12.345)).toBe(12.35);
+    expect(round1(-0.06)).toBe(-0.1);
   });
 });

@@ -1,3 +1,4 @@
+import { clamp, round1, round2 } from './math';
 import { hashSeed, mulberry32 } from './random';
 
 /**
@@ -56,11 +57,6 @@ export const SWAG_VIEW = { width: 900, height: 56 } as const;
 
 const VINE_SALT = 0x51a7e1;
 const SWAG_SALT = 0x3f00d5;
-
-const clamp = (value: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, value));
-const round1 = (value: number): number => Math.round(value * 10) / 10;
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 interface CubicSeg {
   x0: number;

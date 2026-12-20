@@ -1,4 +1,5 @@
 import type { Season } from '../types';
+import { clamp, round1, round2 } from './math';
 import { hashSeed, mulberry32 } from './random';
 import {
   flowerPath,
@@ -58,11 +59,6 @@ const SIZE_BY_KIND: Record<WingMotifKind, readonly [number, number]> = {
   spark: [10, 15],
   star: [9, 14]
 };
-
-const clamp = (value: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, value));
-const round1 = (value: number): number => Math.round(value * 10) / 10;
-const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** 单个装饰的 SVG 路径（原点在锚点处，向上生长） */
 export function wingMotifPath(kind: WingMotifKind, size: number): string {
