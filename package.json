@@ -8,13 +8,19 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build:web": "vite build",
+    "build:server": "tsc -p tsconfig.server.json",
+    "build": "tsc --noEmit && vite build && tsc -p tsconfig.server.json",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "node scripts/run-vitest.mjs run",
     "test:watch": "node scripts/run-vitest.mjs",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "smoke:dist": "node scripts/smoke-dist.mjs",
+    "pack:fnos": "node scripts/pack-fnos.mjs",
+    "pack:aot": "node scripts/pack-aot.mjs",
+    "verify:fpk": "node scripts/verify-fpk.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -1,0 +1,15 @@
+appname=four-seasons-card
+version=2.0.0
+display_name=四季贺卡
+desc=按日期自动进入春、夏、秋、冬的四季节气贺卡，冬季为八幕圣诞故事与满树星光终章；照片随安装包只读展示。
+source=thirdparty
+platform=x86
+maintainer=christmas-card contributors
+os_min_version=1.2.0401
+desktop_uidir=ui
+desktop_applaunchname=four-seasons-card.main
+ctl_stop=true
+checkport=false
+micro_app=true
+install_dep_apps=bunjs
+change_log=2.0.0 首个飞牛原生版本，通过统一网关只读托管贺卡页面与随包照片。

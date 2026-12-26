@@ -10,3 +10,7 @@ coverage/
 *.local
 .DS_Store
 Thumbs.db
+
+.fnpack-bin/
+artifacts/
+*.fpk

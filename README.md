@@ -28,11 +28,14 @@ npm run dev        # http://localhost:5173
 | 命令 | 作用 |
 | --- | --- |
 | `npm run dev` | 启动开发服务器 |
-| `npm run build` | 类型检查 + 产出 `dist/` |
-| `npm run preview` | 本地预览构建产物 |
-| `npm run typecheck` | 只做 TypeScript 检查 |
+| `npm run build` | 类型检查 + 产出 `dist/web/`（静态页面）与 `dist/server/`（飞牛只读服务） |
+| `npm run preview` | 本地预览 `dist/web` 构建产物 |
+| `npm run typecheck` | 只做 TypeScript 检查（含 `server/`） |
 | `npm run lint` | ESLint 检查 |
 | `npm run test` | Vitest 单元测试 |
+| `npm run smoke:dist` | 用临时 Socket 冒烟构建后的服务端（`--aot` 测 AOT 可执行文件） |
+| `npm run pack:fnos` / `pack-fnos.bat` | 构建并打包飞牛 fnOS 默认 FPK（Windows 可用） |
+| `npm run pack:aot` | 在 x86_64 Linux 上构建 Bun AOT 独立可执行 FPK |
 
 ## 四季与每日变化
 
@@ -276,9 +279,13 @@ christmas/
 │  │  └─ styles.ts / svg.ts  # CSS 变量与描线长度工具
 │  └─ styles/                # base / transition / season / tree / frames / scenes / story / wings / finale / festive / timeline / gallery / year / wish / about / upload / days
 ├─ vite-plugin-photos.ts     # 清单生成 + EXIF 解析 + 开发上传接口
+├─ server/                   # 飞牛只读服务端：网关 Socket、静态文件、健康检查（tsc 编译到 dist/server）
+├─ manifest / config / cmd / app/ui / ICON*.PNG  # fnOS 原生包骨架（生命周期脚本、包用户、网关入口）
+├─ scripts/                  # 打包（pack-fnos / pack-aot）、AOT 构建、FPK 校验与冒烟脚本
 ├─ .github/workflows/ci.yml  # lint → typecheck → test → build（Node 22 / 24）
 ├─ docs/
 │  ├─ architecture.md        # 数据流、模块职责、扩展点
+│  ├─ fnos-packaging.md      # 飞牛打包、AOT 与路径约定
 │  └─ dependencies.md        # 依赖清单与可选库评估
 └─ vite.config.ts
 ```
@@ -290,7 +297,7 @@ npm install
 npm run dev        # 本地开发（默认 5173）
 npm run check      # typecheck + lint + test，提交前跑这个
 npm run test:watch # 监听模式跑单元测试
-npm run build      # tsc --noEmit 校验后打包到 dist/
+npm run build      # tsc 校验后产出 dist/web/ 与 dist/server/
 ```
 
 - 单测在 `src/__tests__/`，覆盖 lib 里的纯逻辑（日历、布局、抽图、节日、背景、路由解析、照片管线、冬季故事与照片分配、冬季场景槽位、终章选图与吊坠/树灯几何、两翼动效、时光轴分组与筛选、年度统计、祝福卡文案与随机搭配）。
@@ -345,10 +352,18 @@ npm run build      # tsc --noEmit 校验后打包到 dist/
 
 ```bash
 npm run build
-# 把 dist/ 整个目录上传到任意静态托管（Nginx / GitHub Pages / Vercel / OSS）
+# 把 dist/web/ 整个目录上传到任意静态托管（Nginx / GitHub Pages / Vercel / OSS）
 ```
 
-`base: './'` 已把资源改为相对路径，`dist/` 可以放在域名根目录或任意子路径。`#/upload`、`#/days`、`#/day/…`、`#/timeline`、`#/year/…`、`#/scenes/…`、`#/wish`、`#/about` 都使用 hash 路由，不依赖服务端重写。
+`base: './'` 已把资源改为相对路径，`dist/web/` 可以放在域名根目录或任意子路径。`#/upload`、`#/days`、`#/day/…`、`#/timeline`、`#/year/…`、`#/scenes/…`、`#/wish`、`#/about` 都使用 hash 路由，不依赖服务端重写。
+
+### 飞牛 fnOS 原生应用
+
+- 服务端 `server/` 只读托管 `dist/web/`，通过飞牛统一网关的 Unix Socket（`${TRIM_APPDEST}/app.sock`，前缀 `/app/four-seasons-card`）访问；照片随安装包构建，飞牛端不提供上传/改日期/删除。
+- 默认包：`pack-fnos.bat` 或 `node scripts/pack-fnos.mjs`（Windows 可用，依赖 fnOS `bunjs` 运行时），产物在 `artifacts/`。
+- 可选 AOT 包：`node scripts/pack-aot.mjs`，用 Bun 1.5 `--aot --trim` 编译独立可执行文件，只能在 x86_64 Linux（fnOS / 容器 / CI）上构建。
+- 构建机不需要飞牛设备即可完成 `npm run check`、`npm run build`、`npm run smoke:dist`；`dist/server` 由 `tsc -p tsconfig.server.json` 生成，不依赖 Bun。
+- 路径约定、上传安装与真机验收清单见 [docs/fnos-packaging.md](docs/fnos-packaging.md)。
 
 ## 兼容性与已知限制
 

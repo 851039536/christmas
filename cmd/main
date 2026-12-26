@@ -1,0 +1,214 @@
+#!/bin/bash
+# fnOS 原生应用生命周期：直接以应用包用户运行只读静态服务。
+# 无 Docker、无 root、无独立 TCP 端口；飞牛统一网关通过 ${TRIM_APPDEST}/app.sock 转发请求。
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+export PATH="/var/apps/bunjs/target/bin:$PATH"
+
+JS_SERVER="${TRIM_APPDEST}/runtime/server/index.js"
+JS_HEALTHCHECK="${TRIM_APPDEST}/runtime/server/healthcheck.js"
+AOT_SERVER="${TRIM_APPDEST}/runtime/server/index"
+SERVER="$JS_SERVER"
+HEALTHCHECK="$JS_HEALTHCHECK"
+SERVER_MODE="bun"
+WEB_ROOT="${TRIM_APPDEST}/runtime/web"
+GATEWAY_SOCKET="${TRIM_APPDEST}/app.sock"
+GATEWAY_PREFIX="/app/four-seasons-card"
+PID_FILE="${TRIM_PKGVAR:-}/server.pid"
+LOG_FILE="${TRIM_PKGVAR:-}/app.log"
+
+fail() {
+  if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+    printf '%s\n' "$1" > "$TRIM_TEMP_LOGFILE"
+  else
+    printf '%s\n' "$1" >&2
+  fi
+  exit 1
+}
+
+log_msg() {
+  [ -n "${TRIM_PKGVAR:-}" ] && [ -d "$TRIM_PKGVAR" ] || return 0
+  printf '%s - %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" >> "$LOG_FILE" 2>/dev/null || true
+}
+
+read_pid() {
+  local pid=""
+  [ -f "$PID_FILE" ] || return 1
+  IFS= read -r pid < "$PID_FILE" || return 1
+  case "$pid" in
+    ''|*[!0-9]*) return 1 ;;
+  esac
+  [ "$pid" -gt 1 ] || return 1
+  printf '%s' "$pid"
+}
+
+# AOT 包只有一个自包含可执行文件；默认包依赖 fnOS 的 bunjs 运行时。
+select_runtime() {
+  if [ -f "$AOT_SERVER" ]; then
+    SERVER="$AOT_SERVER"
+    HEALTHCHECK=""
+    SERVER_MODE="native"
+  else
+    SERVER="$JS_SERVER"
+    HEALTHCHECK="$JS_HEALTHCHECK"
+    SERVER_MODE="bun"
+  fi
+}
+
+process_is_ours() {
+  local pid="$1"
+  if [ -r "/proc/$pid/cmdline" ]; then
+    local cmdline
+    cmdline="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null)" || return 1
+    case "$cmdline" in
+      *"$JS_SERVER"*|*"$AOT_SERVER"*) return 0 ;;
+      *) return 1 ;;
+    esac
+  fi
+  # 非 Linux 测试环境没有 /proc；调用方已经用 kill -0 确认 PID 存在。
+  kill -0 "$pid" 2>/dev/null
+}
+
+is_running() {
+  local pid=""
+  pid="$(read_pid)" || return 1
+  kill -0 "$pid" 2>/dev/null || return 1
+  process_is_ours "$pid"
+}
+
+health_ok() {
+  [ -S "$GATEWAY_SOCKET" ] || return 1
+  if [ "$SERVER_MODE" = "native" ]; then
+    "$SERVER" --healthcheck "$GATEWAY_SOCKET" >/dev/null 2>&1
+  else
+    bun "$HEALTHCHECK" "$GATEWAY_SOCKET" >/dev/null 2>&1
+  fi
+}
+
+start_app() {
+  [ -n "${TRIM_APPDEST:-}" ] || fail "缺少 TRIM_APPDEST，无法定位应用文件。"
+  [ -n "${TRIM_PKGVAR:-}" ] || fail "缺少 TRIM_PKGVAR，无法保存运行状态。"
+  mkdir -p "$TRIM_PKGVAR" 2>/dev/null || fail "无法创建应用数据目录：$TRIM_PKGVAR"
+
+  if [ "$SERVER_MODE" = "native" ]; then
+    [ -x "$SERVER" ] || fail "应用运行文件缺失或不可执行：$SERVER。请重新安装应用。"
+  else
+    [ -f "$SERVER" ] || fail "应用运行文件缺失：$SERVER。请重新安装应用。"
+    [ -f "$HEALTHCHECK" ] || fail "健康检查文件缺失：$HEALTHCHECK。请重新安装应用。"
+    command -v bun >/dev/null 2>&1 \
+      || fail "未找到 Bun 运行时。请确认 fnOS 已安装应用依赖 Bun，再重试启动。"
+  fi
+  [ -f "$WEB_ROOT/index.html" ] || fail "页面运行文件缺失：$WEB_ROOT/index.html。请重新安装应用。"
+
+  if is_running; then
+    health_ok && return 0
+    fail "应用进程正在启动但尚未通过健康检查，请稍后刷新状态。"
+  fi
+  [ -f "$PID_FILE" ] && rm -f "$PID_FILE"
+
+  # 日志只保留当前文件及一份旧文件，避免长期运行无限增长。
+  if [ -f "$LOG_FILE" ] && [ "$(wc -c < "$LOG_FILE" 2>/dev/null || echo 0)" -gt 2097152 ]; then
+    mv -f "$LOG_FILE" "${LOG_FILE}.1" 2>/dev/null || true
+  fi
+
+  log_msg "Starting four-seasons-card..."
+  export NODE_ENV=production
+  export GATEWAY_PREFIX
+  export GATEWAY_SOCKET
+  export WEB_ROOT
+
+  if [ "$SERVER_MODE" = "native" ]; then
+    nohup "$SERVER" >> "$LOG_FILE" 2>&1 < /dev/null &
+  else
+    nohup bun "$SERVER" >> "$LOG_FILE" 2>&1 < /dev/null &
+  fi
+  local pid="$!"
+  printf '%s\n' "$pid" > "$PID_FILE" || {
+    kill -TERM "$pid" 2>/dev/null || true
+    fail "无法写入 PID 文件：$PID_FILE"
+  }
+
+  local count=0
+  while [ "$count" -lt 100 ]; do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      rm -f "$PID_FILE"
+      fail "启动失败：应用服务提前退出。请查看应用日志：$LOG_FILE"
+    fi
+    if health_ok; then
+      log_msg "four-seasons-card started (pid $pid)"
+      return 0
+    fi
+    sleep 0.1
+    count=$((count + 1))
+  done
+
+  kill -TERM "$pid" 2>/dev/null || true
+  sleep 0.5
+  kill -KILL "$pid" 2>/dev/null || true
+  rm -f "$PID_FILE"
+  log_msg "Start failed: health check timeout"
+  fail "启动失败：应用服务未在预期时间内就绪。请查看应用日志：$LOG_FILE"
+}
+
+stop_app() {
+  local pid=""
+  pid="$(read_pid)" || {
+    rm -f "$PID_FILE"
+    return 0
+  }
+
+  if ! kill -0 "$pid" 2>/dev/null || ! process_is_ours "$pid"; then
+    rm -f "$PID_FILE"
+    return 0
+  fi
+
+  log_msg "Stopping four-seasons-card (pid $pid)..."
+  kill -TERM "$pid" 2>/dev/null || true
+  local count=0
+  while kill -0 "$pid" 2>/dev/null && process_is_ours "$pid" && [ "$count" -lt 100 ]; do
+    sleep 0.1
+    count=$((count + 1))
+  done
+  if kill -0 "$pid" 2>/dev/null && process_is_ours "$pid"; then
+    kill -KILL "$pid" 2>/dev/null || true
+    count=0
+    while kill -0 "$pid" 2>/dev/null && process_is_ours "$pid" && [ "$count" -lt 20 ]; do
+      sleep 0.1
+      count=$((count + 1))
+    done
+  fi
+  if kill -0 "$pid" 2>/dev/null && process_is_ours "$pid"; then
+    fail "停止失败：应用进程仍在运行（pid $pid）。请稍后重试或重启设备。"
+  fi
+
+  rm -f "$PID_FILE"
+  if [ -S "$GATEWAY_SOCKET" ]; then
+    rm -f "$GATEWAY_SOCKET" 2>/dev/null || true
+  fi
+  return 0
+}
+
+status_app() {
+  if is_running && health_ok; then
+    return 0
+  fi
+  return 3
+}
+
+select_runtime
+
+case "${1:-}" in
+  start)
+    start_app
+    ;;
+  stop)
+    stop_app
+    ;;
+  status)
+    status_app
+    ;;
+  *)
+    fail "Unknown command: ${1:-}"
+    ;;
+esac

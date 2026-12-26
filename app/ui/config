@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "four-seasons-card.main": {
+      "title": "四季贺卡",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/four-seasons-card",
+      "gatewaySocket": "app.sock",
+      "url": "/app/four-seasons-card",
+      "allUsers": true
+    }
+  }
+}

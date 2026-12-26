@@ -1,0 +1,9 @@
+#!/bin/bash
+# 卸载前停止本应用服务；不删除任何用户数据。
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -x "$SCRIPT_DIR/main" ]; then
+  "$SCRIPT_DIR/main" stop >/dev/null 2>&1 || true
+fi
+exit 0

@@ -508,3 +508,9 @@ data-reveal / data-caption / data-shadow
 - 不引入动画库：描线、弹入、漂浮已由 CSS 完成，GSAP 只在需要复杂时间轴编排或滚动驱动时才值得引入。
 - 不做 365 套独立场景：每日差异来自组合式随机与背景配方，而不是逐日手写；冬季故事也只写 8 幕的固定叙事骨架，由种子换场景变体与旁白，不按天写剧本。
 - 不承诺 HEIC：浏览器无法直接显示，且需要额外转码；HEIC 照片请先转成 JPEG 再放入图池。
+
+## 12. 飞牛只读服务与打包
+
+- `server/` 是与 React 无关的最小 Node HTTP 服务（`node:http` + `node:fs`）：`config.ts` 校验网关前缀与 Socket 路径，`http.ts` 处理前缀 308、静态文件与路径安全、缓存头与 `405`，`healthcheck-core.ts` 向 `/healthz` 探测，`index.ts` 负责监听、SIGTERM 优雅退出与 Socket 清理。日志写标准输出，由 `cmd/main` 重定向到 `${TRIM_PKGVAR}/app.log`。
+- `dist/web/` 由 Vite 产出（`outDir: dist/web`，`base: './'`，可用 `VITE_BASE_PATH` 覆盖），`dist/server/` 由 `tsc -p tsconfig.server.json` 产出；`npm run build` 仍需 Node，不依赖 Bun。
+- `manifest`、`config/privilege`、`cmd/*`、`app/ui/config` 与 `scripts/pack-fnos.mjs` / `pack-aot.mjs` 对应 fnOS 原生 FPK 的两种服务端布局（`bunjs` 运行时或 Bun AOT 独立可执行文件）。完整路径表、命令与真机验收清单见 `docs/fnos-packaging.md`。

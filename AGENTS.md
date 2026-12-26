@@ -58,6 +58,14 @@ npx eslint src/components/UploadPage.tsx
 - 拍摄日期优先级与手动覆盖记录见 `docs/architecture.md` 第 5 节；手动覆盖存放在 `public/photos/.photo-days.json`。
 - 清单相关测试位于 `src/__tests__/photos.test.ts`，会操作临时目录并覆盖同步、手动日期、批量删除。
 
+### 飞牛 fnOS 打包
+
+- `server/` 是只读静态服务（Node 原生 HTTP/FS，不依赖 React），`tsc -p tsconfig.server.json` 输出到 `dist/server/`；Vite 产出到 `dist/web/`。`npm run build` 只需 Node，不要引入 Bun 作为构建前置。
+- 默认包 `pack-fnos.bat` / `node scripts/pack-fnos.mjs` 可在 Windows 运行（依赖 `bunjs`）；AOT 包 `node scripts/pack-aot.mjs` 只能在 x86_64 Linux 构建（Bun 1.5 `--aot --trim` 不能跨平台）。
+- 服务端相对导入带 `.js` 扩展名（`tsconfig.server.json` 输出 ESM 直接给 Node/Bun 运行）；`vite-plugin-photos` 只在构建时生成清单，飞牛端不提供写接口，照片随包只读。
+- 打包产物与缓存目录 `artifacts/`、`.fnpack-bin/` 都被 git 忽略，不要手改。打包脚本用 `verify-fpk.mjs` 校验两种互斥服务端布局（`index.js`+`healthcheck.js` 或 AOT `index`）。
+- 路径、环境变量与真机验收清单见 `docs/fnos-packaging.md`；服务端纯逻辑改动补 `src/__tests__/server.test.ts` 并跑 `npm run smoke:dist`（Windows 用命名管道，Unix 用临时 Socket）。
+
 ## 仓库约定
 
 - 注释使用中文，解释约束、时序原因或非显然设计，不复述代码。行为变化时同步修正 `README.md` 和 `docs/architecture.md`，不要留下过期描述。
